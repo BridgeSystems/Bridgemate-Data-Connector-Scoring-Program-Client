@@ -1,6 +1,8 @@
 name: Publish NuGet Package
 
 on:
+  # By hand, from the Actions tab: for a release that no push will start, such as a retry after a failed publish.
+  workflow_dispatch:
   push:
     branches: [ master ]
     # A push that only touches the developer's guide or the community files changes nothing in the package:
