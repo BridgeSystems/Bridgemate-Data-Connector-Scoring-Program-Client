@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 using BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO;
 
@@ -337,6 +337,10 @@ namespace DtoGenerator
             cascade.Rounds[1].RoundNumber = 2;
             cascade.Rounds[1].PairNS = 0;
             Case("round-cascade", cascade, dto => dto.Validate());
+            //Rounds that are missing altogether are reported, not dereferenced.
+            var missingRounds = Table(1);
+            missingRounds.Rounds = null;
+            Case("missing-rounds", missingRounds, dto => dto.Validate());
         }
 
         private void EmitSectionCases()
@@ -400,6 +404,10 @@ namespace DtoGenerator
             deleted.IsDeleted = true;
             deleted.Tables = null;
             Case("valid-deleted", deleted, dto => dto.Validate());
+            //Only a deletion may come without its tables.
+            var missingTables = SectionUpdate();
+            missingTables.Tables = null;
+            Case("missing-tables", missingTables, dto => dto.Validate());
             var scoringMethod = SectionUpdate();
             scoringMethod.ScoringGroupScoringMethod = 11;
             Case("invalid-scoringmethod", scoringMethod, dto => dto.Validate());
@@ -650,6 +658,18 @@ namespace DtoGenerator
             bm3Cascade.Bridgemate3Settings = new[] { Bm3Settings() };
             bm3Cascade.Bridgemate3Settings[0].BM3ScreenBrightness = 8;
             Case("bridgemate3-cascade", bm3Cascade, dto => dto.Validate());
+            //A session without scoring groups and a scoring group without sections are reported by the
+            //session's own validation; the event-wide checks after it must not fail on them.
+            var sessionWithoutGroups = Init();
+            sessionWithoutGroups.PlayerData = null;
+            sessionWithoutGroups.Participations = null;
+            sessionWithoutGroups.Sessions[0].ScoringGroups = null;
+            Case("session-without-scoringgroups", sessionWithoutGroups, dto => dto.Validate());
+            var groupWithoutSections = Init();
+            groupWithoutSections.PlayerData = null;
+            groupWithoutSections.Participations = null;
+            groupWithoutSections.Sessions[0].ScoringGroups[0].Sections = null;
+            Case("scoringgroup-without-sections", groupWithoutSections, dto => dto.Validate());
         }
 
         private void EmitHandrecordCases()
@@ -775,6 +795,22 @@ namespace DtoGenerator
             var statusHigh = TdCall();
             statusHigh.Status = 5;
             Case("invalid-status-five", statusHigh, dto => dto.Validate());
+            var timed = TdCall();
+            timed.Hour = 23;
+            timed.Minute = 59;
+            Case("valid-last-minute-of-the-day", timed, dto => dto.Validate());
+            var hourHigh = TdCall();
+            hourHigh.Hour = 24;
+            Case("invalid-hour-twentyfour", hourHigh, dto => dto.Validate());
+            var hourLow = TdCall();
+            hourLow.Hour = -1;
+            Case("invalid-hour-negative", hourLow, dto => dto.Validate());
+            var minuteHigh = TdCall();
+            minuteHigh.Minute = 60;
+            Case("invalid-minute-sixty", minuteHigh, dto => dto.Validate());
+            var minuteLow = TdCall();
+            minuteLow.Minute = -1;
+            Case("invalid-minute-negative", minuteLow, dto => dto.Validate());
         }
 
         private void EmitBridgemateSettingsCases()

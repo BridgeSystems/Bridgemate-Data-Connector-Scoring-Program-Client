@@ -1,0 +1,38 @@
+{
+  "Dto": "InitDTO",
+  "Case": "session-without-scoringgroups",
+  "Args": {},
+  "Payload": {
+    "Commands": 1,
+    "EventGuid": null,
+    "ClubId": "",
+    "AlternativeDataFolder": null,
+    "Sessions": [
+      {
+        "ScoringGroups": null,
+        "EventGuid": null,
+        "SessionGuid": "A1B2C3D4E5F60718293A4B5C6D7E8F90",
+        "Name": "Session A",
+        "Year": 2026,
+        "Month": 8,
+        "Day": 4,
+        "Hour": 19,
+        "Minute": 30,
+        "ShowInApp": false,
+        "EWReturnHome": false,
+        "PairsMoveAccrossField": false,
+        "ValidationMessages": null
+      }
+    ],
+    "PlayerData": null,
+    "Participations": null,
+    "Handrecords": null,
+    "Bridgemate2Settings": null,
+    "Bridgemate3Settings": null,
+    "ValidationMessages": null
+  },
+  "ExpectedValid": false,
+  "ExpectedMessages": [
+    "Session A1B2C3D4E5F60718293A4B5C6D7E8F90 did not validate: At least one scoringroup is required."
+  ]
+}
