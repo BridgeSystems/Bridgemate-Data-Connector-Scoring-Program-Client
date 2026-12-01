@@ -9,6 +9,8 @@ on:
       - 'Documentation/**'
       - 'SUPPORT.md'
       - 'CONTRIBUTING.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/DISCUSSION_TEMPLATE/**'
 
 jobs:
   publish:
