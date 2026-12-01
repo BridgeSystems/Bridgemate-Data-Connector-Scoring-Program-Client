@@ -1,0 +1,57 @@
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking here: answers in this place help everyone, whatever programming language they use.
+
+        Before you post:
+        - Have a look at the [frequently asked questions](https://github.com/BridgeSystems/Bridgemate-Data-Connector-Scoring-Program-Client/blob/master/Documentation/MD/FAQ.md) and the [developer's guide](https://github.com/BridgeSystems/Bridgemate-Data-Connector-Scoring-Program-Client/blob/master/Documentation/MD/index.md).
+        - **Never post a licence key.** Replace it by `xxx` in everything you paste.
+        - Found a defect in one of the client libraries? Open an issue in the repository of that library instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, what did you expect, and what happened?
+    validations:
+      required: true
+  - type: dropdown
+    id: library
+    attributes:
+      label: Client library
+      description: The question may well be about the protocol itself; it still helps to know what you work with.
+      options:
+        - .NET
+        - Java
+        - PHP
+        - Python
+        - No library (my own code)
+        - Not started yet
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Programming language and library version
+      placeholder: "e.g. Python 3.12, bridgemate-dataconnector-client 1.2.1 - or: Delphi, no library"
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options:
+        - Http, scoring program and BCS on the same computer
+        - Http, scoring program on another computer
+        - Named pipes
+        - Does not apply
+  - type: input
+    id: connector-version
+    attributes:
+      label: Data Connector version
+      description: Open http://localhost:5079/ in a browser on the BCS computer; the page shows the version.
+  - type: textarea
+    id: messages
+    attributes:
+      label: Request and response
+      description: The JSON you sent and the JSON you got back, if your question is about a request. The getting-started samples print both. Remove the licence key.
+      render: json
