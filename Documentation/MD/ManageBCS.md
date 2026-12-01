@@ -1,152 +1,156 @@
 # Manage BCS
 
-![Image](<lib/Management.png>)
+## Procedure
 
-### Data structure
+![Manage BCS](<lib/Management.png>)
 
-![Image](<lib/BCSManagementDTOClosed 1.png>)
+## Description
 
-### Description
+With the ManageBCS (34) command and a [BCSManagementRequestDTO](BCSManagementRequestDTO.md) the scoring program can query information about BCS and its data, and it can ask BCS to shut down. See the [overview of communication](Overviewofcommunication.md#commands) for the command.
 
-&nbsp;
+The request is not bound to a session: leave the SessionGuid of the request empty. SerializedData contains a single BCSManagementRequestDTO, not an array. Its Command property determines what happens:
 
-Using the [BCSManagementRequestDTO](<BCSManagementRequestDTO.md>) and the [ManageBCS command](<Overviewofcommunication.md#OverviewOfCommands>) it is possible to query information about BCS' data and to issue a "Shut down now" command. In the last case the ScoringProgramResponse will not contain serialized data. In the other cases the response will carry a serialized [BCSManagementResponseDTO](<BCSManagementResponseDTO.md>).
+| Command | Effect | Response |
+| --- | --- | --- |
+| 1 (ShutDownNow) | The Data Connector passes the request on to BCS. BCS picks it up the next time it polls the Data Connector and then closes. | Data type OK (1). SerializedData contains a text message. |
+| 2, 4, 16 or a combination | The Data Connector returns the running event and its sessions (2), the scoring file location (4) and the location of its own database (16). | Data type EventInfo (17). SerializedData contains a [BCSManagementResponseDTO](BCSManagementResponseDTO.md). |
+| 8 (GetAllSessionsInformation) | The Data Connector returns all sessions known in the scoring file, with their sections. | Data type AllSessionsInfo (18). SerializedData contains a [BCSManagementResponseDTO](BCSManagementResponseDTO.md). |
 
-### Example json code
+The valid values and combinations are listed with the [BCSManagementRequestDTO](BCSManagementRequestDTO.md#command-values).
 
-An exmample request asking for the scoring file location and the currently administered sessions:
+The queries are answered by the Data Connector itself, from the information that BCS last reported to it. They therefore also work when BCS is not running. The IsRunning property of the response tells whether BCS is running; when it is not, the response contains no running event and no running sessions.
 
+When something goes wrong the response has data type Error (4): error type Validation (5) for an invalid Command value, NoData (2) for an empty request, TimeOut (11) when the Data Connector was busy with another request, and Exception (7) when the request could not be read.
+
+## Example
+
+### Running sessions and scoring file location
+
+The request. SerializedData is the JSON of the BCSManagementRequestDTO below, serialized as a string:
+
+```json
 {
-
-&nbsp; "SessionGuid":null,
-
-&nbsp; "Command":,33.
-
-&nbsp; "SerializedData":
-
-&nbsp; &nbsp; "{
-
-&nbsp; &nbsp; &nbsp; &nbsp; "Command":6
-
-&nbsp;&nbsp; &nbsp; }"
-
+  "Command": 34,
+  "ClubId": "",
+  "LicenceKey": "",
+  "SessionGuid": "",
+  "SerializedData": "<the JSON below, serialized as a string>"
 }
+```
 
-&nbsp;
+The BCSManagementRequestDTO, asking for the running sessions (2) and the scoring file location (4):
 
-SerilalizedData property of the scoring program response:
-
+```json
 {
-
-&nbsp; "EventGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
-
-&nbsp; "SessionInformation": \[
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; "EventGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
-
-&nbsp; &nbsp; &nbsp; "SessionGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
-
-&nbsp; &nbsp; &nbsp; "SessionName": "Friday evening bridge",
-
-&nbsp; &nbsp; &nbsp; "SessionDateTime": "2022-04-05T00:00:00"
-
-&nbsp; &nbsp; }
-
-&nbsp; \],
-
-&nbsp; "IsRunning": true,
-
-&nbsp; "ScoringFilePath": "C:\\\\Users\\\\aners\\\\AppData\\\\Local\\\\BCS.Net\\\\ScoringFiles\\\\BridgeSystems.Bridgemate.BCSData.db",
-
-}&nbsp;
-
-&nbsp;
-
-An example request asking for the scoring file location and all sessions known to BCS:
-
-{
-
-&nbsp; "SessionGuid":null,
-
-&nbsp; "Command":,33.
-
-&nbsp; "SerializedData":
-
-&nbsp; &nbsp; "{
-
-&nbsp; &nbsp; &nbsp; &nbsp; "Command":8
-
-&nbsp;&nbsp; &nbsp; }"
-
+  "Command": 6
 }
+```
 
-&nbsp;
+The response. SerializedData is the JSON of a BCSManagementResponseDTO, serialized as a string:
 
-SerilalizedData property of the scoring program response:
-
+```json
 {
+  "RequestCommand": 34,
+  "DataType": 17,
+  "LastQueueItemId": -1,
+  "ErrorType": 0,
+  "SessionGuid": "",
+  "SerializedData": "<the JSON below, serialized as a string>"
+}
+```
 
-&nbsp; "EventGuid": "",
+The BCSManagementResponseDTO:
 
-&nbsp; "SessionInformation": \[
+```json
+{
+  "EventGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
+  "SessionInformation": [
+    {
+      "EventGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
+      "SessionGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
+      "SessionName": "Friday evening bridge",
+      "SessionDateTime": "2022-04-05T00:00:00",
+      "HasBeenProcessed": true,
+      "Sections": []
+    }
+  ],
+  "IsRunning": true,
+  "ScoringFilePath": "C:\\Users\\<username>\\AppData\\Local\\BCS.Net\\ScoringFiles\\BridgeSystems.Bridgemate.BCSData.db",
+  "DataConnectorFilePath": "",
+  "ValidationMessages": null
+}
+```
 
-&nbsp; &nbsp; {
+Older versions of the Data Connector return the path of their own database in ScoringFilePath, see the [BCSManagementResponseDTO](BCSManagementResponseDTO.md#properties).
 
-&nbsp; &nbsp; &nbsp; "EventGuid": "7D20A8B6F2E7431F9D65B3FDDD874040",
+### All sessions known to BCS
 
-&nbsp; &nbsp; &nbsp; "SessionGuid": "7D20A8B6F2E7431F9D65B3FDDD874040",
+The request is the same as above, with this BCSManagementRequestDTO:
 
-&nbsp; &nbsp; &nbsp; "SessionName": "Monday bridge",
+```json
+{
+  "Command": 8
+}
+```
 
-&nbsp; &nbsp; &nbsp; "SessionDateTime": "2024-06-12T00:00:00"
+The response has DataType 18 (AllSessionsInfo). The BCSManagementResponseDTO in its SerializedData:
 
-&nbsp; &nbsp; },
+```json
+{
+  "EventGuid": "",
+  "SessionInformation": [
+    {
+      "EventGuid": "7D20A8B6F2E7431F9D65B3FDDD874040",
+      "SessionGuid": "7D20A8B6F2E7431F9D65B3FDDD874040",
+      "SessionName": "Monday bridge",
+      "SessionDateTime": "2024-06-12T00:00:00",
+      "HasBeenProcessed": false,
+      "Sections": [
+        {
+          "SectionName": "A",
+          "SectionLetters": "A",
+          "ScoringGroupNumber": 1,
+          "NumberOfTables": 7
+        },
+        {
+          "SectionName": "B",
+          "SectionLetters": "B",
+          "ScoringGroupNumber": 1,
+          "NumberOfTables": 6
+        }
+      ]
+    },
+    {
+      "EventGuid": "AC46A9EFF3894F2D9A5434FCC76149F7",
+      "SessionGuid": "AC46A9EFF3894F2D9A5434FCC76149F7",
+      "SessionName": "Friday bridge",
+      "SessionDateTime": "2024-06-11T00:00:00",
+      "HasBeenProcessed": false,
+      "Sections": [
+        {
+          "SectionName": "A",
+          "SectionLetters": "A",
+          "ScoringGroupNumber": 1,
+          "NumberOfTables": 9
+        }
+      ]
+    }
+  ],
+  "IsRunning": true,
+  "ScoringFilePath": "",
+  "DataConnectorFilePath": "",
+  "ValidationMessages": null
+}
+```
 
-&nbsp; &nbsp; {
+### Shut down
 
-&nbsp; &nbsp; &nbsp; "EventGuid": "AC46A9EFF3894F2D9A5434FCC76149F7",
+The request is the same as above, with this BCSManagementRequestDTO:
 
-&nbsp; &nbsp; &nbsp; "SessionGuid": "AC46A9EFF3894F2D9A5434FCC76149F7",
+```json
+{
+  "Command": 1
+}
+```
 
-&nbsp; &nbsp; &nbsp; "SessionName": "Friday bridge",
-
-&nbsp; &nbsp; &nbsp; "SessionDateTime": "2024-06-11T00:00:00"
-
-&nbsp; &nbsp; },
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; "EventGuid": "ECE27FE8E19D4C72A57C759D460F8EB8",
-
-&nbsp; &nbsp; &nbsp; "SessionGuid": "ECE27FE8E19D4C72A57C759D460F8EB8",
-
-&nbsp; &nbsp; &nbsp; "SessionName": "Thursday bridge",
-
-&nbsp; &nbsp; &nbsp; "SessionDateTime": "2024-06-10T00:00:00"
-
-&nbsp; &nbsp; },
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; "EventGuid": "673B2AB4BA9F45BDB758026011F34B3E",
-
-&nbsp; &nbsp; &nbsp; "SessionGuid": "673B2AB4BA9F45BDB758026011F34B3E",
-
-&nbsp; &nbsp; &nbsp; "SessionName": "Qualification tournament",
-
-&nbsp; &nbsp; &nbsp; "SessionDateTime": "2022-05-24T00:00:00"
-
-&nbsp; &nbsp; }&nbsp;
-
-&nbsp; \],
-
-&nbsp; "IsRunning": true,
-
-&nbsp; "ScoringFilePath": "",
-
-&nbsp; "ValidationMessages": null
-
-}&nbsp;
-
+The response has DataType 1 (OK). Its SerializedData contains a text message, not a BCSManagementResponseDTO.

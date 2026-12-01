@@ -84,6 +84,14 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
             {
                 validationMessages.Add($"{nameof(TableNumber)} ({TableNumber}) must be greater than zero.");
             }
+            if (Rounds == null)
+            {
+                //Every check below reads the rounds. Without them there is nothing more to say about the table.
+                validationMessages.Add($"Table '{SectionLetters}{TableNumber}' has no {nameof(Rounds)}: the property is missing. " +
+                                       $"A table without rounds must have an empty array.");
+                ValidationMessages = validationMessages.ToArray();
+                return false;
+            }
             var roundNumbers = Rounds.Select(r => r.RoundNumber).OrderBy(number => number).ToList();
             if (roundNumbers.Any())
             {

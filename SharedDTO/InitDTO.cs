@@ -217,16 +217,18 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
                 }
             }
 
-            IEnumerable<string> allSectionLetters = Sessions.SelectMany(session => session.ScoringGroups
-                                                                                          .SelectMany(sg => sg.Sections
-                                                                                                              .Select(section => section.Letters)));
+            //A session without scoring groups and a scoring group without sections have been reported by the session's
+            //own validation above. Here they must only not throw: that would replace those messages by an exception.
+            var allScoringGroups = Sessions.SelectMany(session => session.ScoringGroups ?? new ScoringGroupDTO[] { }).ToList();
+            IEnumerable<string> allSectionLetters = allScoringGroups.SelectMany(sg => (sg.Sections ?? new SectionDTO[] { })
+                                                                                          .Select(section => section.Letters));
             var groupedSections = allSectionLetters.GroupBy(el => el);
             foreach (var groupedSection in groupedSections.Where(g => g.Count() > 1))
             {
                 validationMessages.Add($"Section '{groupedSection.Key}' appears {groupedSection.Count()} times. Each section letter must be unique.");
             }
 
-            IEnumerable<int> allScoringGroupNumbers = Sessions.SelectMany(session => session.ScoringGroups.Select(sg => sg.ScoringGroupNumber));
+            IEnumerable<int> allScoringGroupNumbers = allScoringGroups.Select(sg => sg.ScoringGroupNumber);
             var groupedScoringGroups = allScoringGroupNumbers.GroupBy(el => el);
             foreach (var groupedScoringGroup in groupedScoringGroups.Where(g => g.Count() > 1))
             {

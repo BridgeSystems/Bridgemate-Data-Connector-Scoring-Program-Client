@@ -255,6 +255,12 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
                 ValidationMessages = validationMessages.ToArray();
                 return !validationMessages.Any();
             }
+            if (Tables == null)
+            {
+                //An update is compared with the stored movement table by table: a missing array is not an empty one.
+                validationMessages.Add($"{nameof(Tables)} is missing. An update that is not a deletion must have its tables; " +
+                                       $"a section without tables must have an empty array.");
+            }
             if (ScoringGroupNumber <= 0)
             {
                 validationMessages.Add($"{nameof(ScoringGroupNumber)} ({ScoringGroupNumber}) must be greater than zero.");

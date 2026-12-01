@@ -1,17 +1,8 @@
 # Revision history
 
-**Document version:**&nbsp; &nbsp; 0,3\
-**Release date:**&nbsp; &nbsp; &nbsp; &nbsp; 2026-08-03\
-**BCS.Net version:**&nbsp; &nbsp; 5.0\
-**Changes:**&nbsp; &nbsp; &nbsp; &nbsp; Added explicit per-round participations for individual sessions and other formats where partnerships change between rounds: new HasExplicitParticipations property on the SectionDTO and SectionUpdateDTO, ParticipationDTO.RoundNumber values greater than one for sections that have this property set, and replace semantics for participations sent with a movement update. Validation is atomic per request: a batch containing an invalid participation is rejected as a whole. Scoring programs that need this feature must require this BCS version or later; older BCS versions reject participations for rounds greater than one with a validation error.
-
-**Document version:**&nbsp; &nbsp; 0,2\
-**Release date:**&nbsp; &nbsp; &nbsp; &nbsp; 2026-07-10\
-**BCS.Net version:**&nbsp; &nbsp; 5.0\
-**Changes:**&nbsp; &nbsp; &nbsp; &nbsp; Added http communication with the local or LAN hosted Data Connector: configurable base address on the http client (default http://localhost:5079). The cloud hosted Data Connector has been retired.
-
-**Document version:**&nbsp; &nbsp; 0,1\
-**Release date:**&nbsp; &nbsp; &nbsp; &nbsp; 2024-02-18\
-**BCS.Net version:**&nbsp; &nbsp; 1.0.855.1\
-**Changes:**&nbsp; &nbsp; &nbsp; &nbsp; Initial draft
-
+| Document version | Release date | BCS version | Changes |
+| --- | --- | --- | --- |
+| 0.4 (draft) | 2026-12-01 | 5.0 | The guide was checked against the current code and rewritten. Corrected: the values in the data type table (wrong from 15 upward), the command numbers in the examples, the JSON examples (now valid, with `SerializedData` as a string), property names in the Bridgemate settings DTOs, the description of the Data Connector as a Windows service (it is a program per Windows user), and the description of named pipes as the only transport. Added: TD calls (TdCallDTO, commands 36 to 39), polling and accepting with `LastQueueItemId`, a property table and the validation rules for every DTO, properties that were missing (among them `KeepBridgematesAlive`, `ConnectionMode`, `IsRemoval`, `IsDeleted` on results), the port publication in the registry, the pages Client libraries and Frequently asked questions. |
+| 0.3 | 2026-08-03 | 5.0 | Added explicit per-round participations for individual sessions and other formats where partnerships change between rounds: the `HasExplicitParticipations` property on the SectionDTO and SectionUpdateDTO, `ParticipationDTO.RoundNumber` values greater than one for sections that have this property set, and replace semantics for participations sent with a movement update. Validation is atomic per request: a batch that contains an invalid participation is rejected as a whole. Scoring programs that need this feature must require this BCS version or later; older BCS versions reject participations for rounds greater than one with a validation error. |
+| 0.2 | 2026-07-10 | 5.0 | Added http communication with the Data Connector on the same computer or on the local network: configurable base address on the http client (default `http://localhost:5079`). The cloud hosted Data Connector has been retired. |
+| 0.1 | 2024-02-18 | 1.0.855.1 | Initial draft. |

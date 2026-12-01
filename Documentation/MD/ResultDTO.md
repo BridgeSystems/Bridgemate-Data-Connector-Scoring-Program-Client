@@ -1,118 +1,174 @@
 # ResultDTO
 
-![Image](<lib/ResultDTO.png>)
+A ResultDTO carries the result of one board, played in one round at one table. It can express a played contract, a pass, a board that was not played, an artificial score, and the deletion of an earlier result.
 
-Represents the result on a board. Both natural and artificial results can be expressed, It is possible to send seperate results for the North-South scoring side and East-West scoring side, but currently Bridgemate Control Software, the Bridgemate App and the Bridgemate servers do not support this.
+Results travel in both directions, always as a JSON array of ResultDTO:
 
-##### SessionGuid property
+- **BCS to the scoring program**: the scoring program polls with the PollQueueForNewResults (19) or PollQueueForAllResults (23) command and confirms reception with AcceptResultQueueItems (27). The response has data type Results (12).
+- **Scoring program to BCS**: the scoring program sends results (for instance corrections) with the PutResults (10) command.
 
-Required. A guid uniquely defining the session. Must be exactly 32 character long, uppercase and cannot contaim dashes or curly braces.
+See the [overview of communication](Overviewofcommunication.md#commands) for the commands.
 
-##### SectionLetters property
+## Properties
 
-Required. Specifies the section in whicht the result was obtained.
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| SessionGuid | string | Yes | The session guid: 32 characters, digits and capital letters A to F, without dashes or braces. Must be equal to the SessionGuid of the request. |
+| SectionLetters | string | Yes | The letters of the section in which the result was obtained: one capital letter, repeated one to three times (`A`, `BB`, `CCC`). The section must exist. |
+| TableNumber | integer | Yes | The table at which the result was obtained. Greater than zero. |
+| RoundNumber | integer | Yes | The round in which the result was obtained. Greater than zero. The round must exist for the table. |
+| BoardNumber | integer | Yes | The board. Greater than zero and within the board range of the round (LowBoardNumber to HighBoardNumber of the [RoundDTO](RoundDTO.md)). |
+| ScoringDirection | integer | Yes | The side the result counts for, see [ScoringDirection](#scoringdirection). |
+| IsDeleted | boolean | No | `true` marks the result of this board, round and table as deleted. All properties below this one are then ignored and not validated. |
+| PairNorthSouth | integer | Yes | The number of the pair that sits North-South in this round. Must be the pair of the movement. |
+| PairEastWest | integer | Yes | The number of the pair that sits East-West in this round. Must be the pair of the movement. |
+| DeclaringPair | integer | Yes | Either the value of PairNorthSouth or the value of PairEastWest. This is also checked for a pass, a board that was not played and an artificial score. |
+| DeclarerDirection | integer | For a contract | The seat of the declarer, see [DeclarerDirection](#declarerdirection). |
+| Level | integer | Yes | The level of the contract (1 to 7), or a code for pass, not played or an artificial score, see [Level](#level). |
+| Denomination | integer | For a contract | The denomination of the contract, see [Denomination](#denomination). |
+| Stake | integer | No | 0: not doubled, 1: doubled, 2: redoubled. |
+| TotalTricks | integer | No | The total number of tricks made by the declaring side, 0 to 13. Zero for a pass, a board that was not played and an artificial score. |
+| LeadCardRank | integer | No | The rank of the lead card, see [Lead card](#lead-card). Zero when no lead card is given. |
+| LeadCardSuit | integer | When LeadCardRank is not zero | The suit of the lead card, see [Lead card](#lead-card). |
+| ValidationMessages | array of string | No | Filled by the validation of the DTO. Do not set it. |
 
-##### TableNumber property
+"For a contract" means: required when Level is 1 to 7.
 
-Required. Specifies the table on which&nbsp; the result was obtained.
+## ScoringDirection
 
-##### RoundNumber property
+| Value | Meaning |
+| --- | --- |
+| 1 | The result counts for North-South only. |
+| 2 | The result counts for East-West only. |
+| 3 | The result counts for both North-South and East-West. |
 
-Required. Specifies the round in which&nbsp; the result was obtained.
+The Data Connector accepts, for one board in one round at one table, either:
 
-##### BoardNumber property
+- one ResultDTO with ScoringDirection 3, or
+- two ResultDTOs, one with ScoringDirection 1 and one with ScoringDirection 2.
 
-Required. Specifies the board on which&nbsp; the result was obtained.
+A single ResultDTO with ScoringDirection 1 or 2, two ResultDTOs with another combination, or more than two ResultDTOs for the same board are rejected.
 
-##### ScoringDirection property
+Split scores (a different contract result for North-South and East-West) are currently not supported by Bridgemate Control Software, the Bridgemate App and the Bridgemate servers. Send played contracts with ScoringDirection 3.
 
-Required (cannot be zero). 1 for North-South, 2 for East-West, 3 for both, i.e.: no split score. As split scores for North-South and East-West currently are not supported use 3 always.
+In the results that BCS sends to the scoring program:
 
-##### PairNorthSouth property
+- a result without an artificial score, and a deleted result, arrives as one ResultDTO with ScoringDirection 3;
+- an artificial score arrives as two ResultDTOs for the same board, one with ScoringDirection 1 and one with ScoringDirection 2. Each carries the Level code as seen from its own scoring direction (see below).
 
-The number of the pair in the North-South position.
+## DeclarerDirection
 
-##### PairEastWest property
+| Value | Meaning |
+| --- | --- |
+| 0 | Not applicable |
+| 1 | North |
+| 2 | East |
+| 3 | South |
+| 4 | West |
 
-The number of the pair in the East-West position.
+When the declarer is North or South while DeclaringPair is the East-West pair, the result is treated as played with switched seating. The same holds for East or West and the North-South pair.
 
-##### DeclaringPair property
+## Level
 
-Either the value of the PairNorthSouth property or the PairEastWest property.
+| Value | Meaning |
+| --- | --- |
+| 1 to 7 | The level of the contract |
+| 0 | Pass |
+| -1 | Average minus / Average minus |
+| -2 | Average minus / Average |
+| -3 | Average minus / Average plus |
+| -4 | Average / Average minus |
+| -5 | Average / Average |
+| -6 | Average / Average plus |
+| -7 | Average plus / Average minus |
+| -8 | Average plus / Average |
+| -9 | Average plus / Average plus |
+| -10 | No play: the board was not played |
 
-##### DeclarerDirection property
+For the artificial scores (-1 to -9) the first score is for the side given by ScoringDirection and the second score is for its opponents. With ScoringDirection 3 the first score is for North-South and the second for East-West.
 
-Specifies the declarer on the board. Possible values are:
+## Denomination
 
-* &#48;: NA
-* &#49;: North
-* &#50;: East
-* &#51;: South
-* &#52;: West
+| Value | Meaning |
+| --- | --- |
+| 0 | Not applicable (pass, no play, artificial score) |
+| 1 | Clubs |
+| 2 | Diamonds |
+| 3 | Hearts |
+| 4 | Spades |
+| 5 | No Trump |
 
-**Note**\
-When the declarer direction property is North or South while the de declaring pair is the East-West pair the result is marked as being a switched seating. Likewise for East or West and the North-South pair.
+## Lead card
 
-##### Level property
+LeadCardRank:
 
-Represent the level of the contract: 1 to 7 for natural scores and:
+| Value | Meaning |
+| --- | --- |
+| 0 | No lead card given |
+| 2 to 10 | The card value |
+| 11 | Jack |
+| 12 | Queen |
+| 13 | King |
+| 14 | Ace |
 
-| Value | Meaning | Comment |
-| --- | --- | --- |
-| &#48; | Pass |  |
-| \-1 | Avg minus/Avg minus | Both sides get Average minus |
-| \-2 | Avg minus/ Avg | Average minus for the scoringdirection, Average for the opponents. When scoring direction is 3 it is handled as 1 (North-South) |
-| \-3 | Avg minus/Avg plus | Average minus for the scoringdirection, Average plus for the opponents. When scoring direction is 3 it is handled as 1 (North-South) |
-| \-4 | Avg/Avg minus | Average for the scoringdirection, Average minus for the opponents. When scoring direction is 3 it is handled as 1 (North-South) |
-| \-5 | Avg/Avg | Average for both sides. |
-| \-6 | Avg/Avg plus | Average for the scoringdirection, Average plus for the opponents. When scoring direction is 3 it is handled as 1 (North-South) |
-| \-7 | Avg plus/Avg minus | Average plus for the scoringdirection, Average minus for the opponents. When scoring direction is 3 it is handled as 1 (North-South) |
-| \-8 | Avg plus/Avg | Average plus for the scoringdirection, Average for the opponents. When scoring direction is 3 it is handled as 1 (North-South) |
-| \-9 | Avg plus/Avg plus | Average plus for both sides |
-| \-10 | No play | The board was cancelled. |
+LeadCardSuit:
 
+| Value | Meaning |
+| --- | --- |
+| 0 | Not applicable |
+| 1 | Clubs |
+| 2 | Diamonds |
+| 3 | Hearts |
+| 4 | Spades |
 
-##### Denomination property
+## Validation
 
-The denomination for the contract, if applicable. Possible values are:
+The Data Connector validates every ResultDTO of a PutResults request. If one of them is invalid, the whole request is rejected and nothing is passed on.
 
-* &#48;: N/A (Pass, No play, artificial score)
-* &#49;: Clubs
-* &#50;: Diamonds
-* &#51;: Hearts
-* &#52;: Spades
-* &#53;: No Trump
+Per DTO:
 
-##### Stake property
+- SessionGuid has 32 characters; SectionLetters is one capital letter repeated one to three times.
+- TableNumber, RoundNumber and BoardNumber are greater than zero.
+- When IsDeleted is `true`, nothing else is checked.
+- PairNorthSouth and PairEastWest are greater than zero; DeclaringPair equals one of them.
+- Level is between -10 and 7.
+- When Level is 1 to 7: DeclarerDirection is 1 to 4, ScoringDirection is 1 to 3 and Denomination is 1 to 5.
+- Stake is 0 to 2; TotalTricks is 0 to 13.
+- LeadCardRank is 0 or 2 to 14; when it is not 0, LeadCardSuit is 1 to 4.
 
-Specifies if the contract was doubled or redoubled. Possible values are:
+A DTO that fails one of these checks gives a response with error type Validation (5).
 
-* &#48;: Not doubled
-* &#49;: Doubled
-* &#50;: Redoubled
+Against the movement that the Data Connector knows for the section:
 
-##### TotalTricks property
+- A movement must be known for the section (otherwise error type Validation).
+- The round must exist for the table, the board must lie within the board range of that round, and, unless the result is deleted, PairNorthSouth and PairEastWest must be the pairs of that round. A mismatch gives error type Movement (4).
 
-Specifies the total number of tricks that were obtained by the declaring side. Zero if N/A.
+The rules for ScoringDirection described above are checked last (error type Validation).
 
-##### LeadCardRank property
+An empty array is answered with data type None (0) and nothing is passed on.
 
-Optional. The rank of the lead card, if specified. Possible values are:
+## Example
 
-* &#48;: N/A
-* &#50;-10: the card value
-* &#49;1: Jack
-* &#49;2: Queen
-* &#49;3: King
-* &#49;4: Ace
+A contract of 3 No Trump by South, made with an overtrick, lead of the four of spades:
 
-##### LeadCardSuit property
-
-Optional, required if the lead card rank is other than zero. The suit of the leadcard. Possible values are:
-
-* &#48;: N/A
-* &#49;: Clubs
-* &#50;: Diamonds
-* &#51;: Hearts
-* &#52;: Spades
-
+```json
+{
+  "SessionGuid": "9B720E0FEBF741E9B3D4D9C4C71CD732",
+  "SectionLetters": "A",
+  "TableNumber": 3,
+  "RoundNumber": 2,
+  "BoardNumber": 7,
+  "ScoringDirection": 3,
+  "IsDeleted": false,
+  "PairNorthSouth": 5,
+  "PairEastWest": 12,
+  "DeclaringPair": 5,
+  "DeclarerDirection": 3,
+  "Level": 3,
+  "Denomination": 5,
+  "Stake": 0,
+  "TotalTricks": 10,
+  "LeadCardRank": 4,
+  "LeadCardSuit": 4
+}
+```

@@ -1,49 +1,88 @@
-# Communication over http
+# Http
 
-As an alternative to [named pipes](<NamedPipes.md>) the scoring program can communicate with the Bridgemate Data Connector over http. This is the recommended transport when the scoring program does not run on the same computer as BCS: the Data Connector runs on the BCS computer and can listen on a http port (5079 by default) that is reachable from other computers on the local network. Mind that listening on the local network is off by default and must be enabled in BCS on the computer that hosts the Data Connector.
+The Data Connector listens on an http port. A scoring program posts its [requests](Overviewofcommunication.md) to it as JSON and gets the response in the body of the reply. The requests and responses are the same as over [named pipes](NamedPipes.md).
 
-The requests and responses are identical to those used over named pipes: a [ScoringProgramRequest](<Overviewofcommunication.md>) serialized as JSON, posted to the `dc-scoringprogram` endpoint, answered with a JSON serialized ScoringProgramResponse. Two extra properties on the request are mandatory for http communication:
-
-| **Property** | **Description** |
-| --- | --- |
-| ClubId | The id of the club that is using the client |
-| LicenceKey | The licence key for the club using the client |
-
-Always send the correct club credentials. In the current version they are not yet enforced (a request with missing or non-matching credentials is still processed), but a future version will reject such requests with an Error response with ErrorType Validation.
+Http works from any programming language, and it is the only way to reach a Data Connector on another computer.
 
 ## Endpoints
 
-With `{baseAddress}` being, for example, `http://192.168.1.50:5079`:
+With `{baseAddress}` being, for example, `http://localhost:5079`:
 
-| **Endpoint** | **Method** | **Description** |
+| Endpoint | Method | Description |
 | --- | --- | --- |
-| {baseAddress}/ | GET | Ping. Returns a string containing "Bridgemate dataconnector service version" when the Data Connector is reachable. |
-| {baseAddress}/dc-scoringprogram | POST | The scoring program endpoint. The body is the JSON serialized ScoringProgramRequest, content type `application/json`. |
+| `{baseAddress}/` | GET | Returns the text `Bridgemate dataconnector service version` followed by the version number. Use it to check that the Data Connector can be reached. |
+| `{baseAddress}/dc-scoringprogram` | POST | The endpoint for scoring programs. The body is the JSON of a ScoringProgramRequest, with content type `application/json`. The body of the reply is the JSON of the ScoringProgramResponse. |
 
-Because http is stateless there is no persistent connection: the Connect command is implemented as a ping and the Disconnect command is not implemented.
+Http has no connection to open or close. The client libraries implement their connect function as the GET above. The Ping command can be posted like any other command.
 
-## Using the .Net Standard client
+A request that the Data Connector could read is answered with http status 200, also when the request failed: look at `DataType` and `ErrorType` in the [response](Overviewofcommunication.md). Any other status means that the request did not reach the Data Connector's handler.
 
-The `ScoringProgramDataConnectorHttpClient` class implements the same `IScoringProgramClient` interface as the named pipes client. Obtain it with its club credentials and, when the Data Connector runs on a different computer, the base address:
+Do not send the requests through a proxy. Where a system proxy is configured without an exception for local addresses, it intercepts the request and answers in place of the Data Connector. The client libraries bypass the system proxy.
+
+## Credentials
+
+Two properties of the request are required over http:
+
+| Property | Description |
+| --- | --- |
+| ClubId | The id of the club that uses the scoring program. |
+| LicenceKey | The licence key of that club. |
+
+Always send the club's real credentials. The current version does not enforce them: a request with missing or wrong credentials is still processed. A future version will reject such a request with an Error response with ErrorType Validation.
+
+## The port
+
+The default port is 5079.
+
+**On the same computer.** When port 5079 is taken by another program, the Data Connector chooses a free port. It publishes the port it uses in the Windows registry of the current user:
+
+| Key | `HKEY_CURRENT_USER\Software\Bridge Systems BV\BridgemateDataConnector` |
+| --- | --- |
+| `HttpPort` | The port (DWORD). Zero when http is switched off. |
+| `HttpBinding` | `local`: reachable from this computer only. `lan`: reachable from the local network too. `off`: http is switched off. |
+| `HttpProcessId` | The process id of the Data Connector that wrote these values (DWORD). |
+
+Read `HttpPort` before connecting. When `HttpProcessId` is present and no process with that id is running, the values were left behind by a Data Connector that has stopped: ignore them and use 5079. The client libraries do all of this when no base address is given.
+
+**From another computer.** Listening on the local network is off by default. Switch it on in BCS on the computer that hosts the Data Connector: Options, Advanced, Data connector, Local network hosting. BCS then shows the addresses that other computers can use. The port does not change by itself in this mode: when it is taken, the Data Connector does not listen on the network at all. Give the scoring program the address, for example `http://192.168.1.50:5079`; a port cannot be discovered from another computer.
+
+The Windows firewall on the BCS computer must allow inbound TCP traffic to the Data Connector on that port. When Windows asks whether to allow access, allow it for private networks.
+
+## Using a client library
+
+.NET:
 
 ```csharp
-//Data Connector on the same computer. The client finds the port automatically: the Data Connector service
-//publishes the port it listens on in the registry (HKEY_CURRENT_USER\Software\Bridge Systems BV\BridgemateDataConnector,
-//value HttpPort). When nothing is published, or the Data Connector instance that published it (value HttpProcessId)
-//no longer runs, the default port 5079 is assumed.
+// Data Connector on the same computer: the port is found automatically.
 var client = ScoringProgramDataConnectorHttpClient.Instance(clubId, licenceKey);
 
-//Optionally start the local Data Connector service if it is not running before pinging:
+// Optional: start the local Data Connector when it is not running.
 client.EnsureLocalDataConnectorIsRunning = true;
 
-//Data Connector on a different computer on the local network:
-var client = ScoringProgramDataConnectorHttpClient.Instance(clubId, licenceKey, "http://192.168.1.50:5079");
+// Data Connector on another computer on the local network:
+// var client = ScoringProgramDataConnectorHttpClient.Instance(clubId, licenceKey, "http://192.168.1.50:5079");
 
 var response = await client.ConnectAsync();
+if (response.DataType != DataConnectorResponseData.OK)
+{
+    // response.ErrorType is NoConnection: the Data Connector cannot be reached.
+}
 ```
 
-All further usage (initializing events, sending results, polling the queues) is identical to the named pipes client.
+Everything else (initializing an event, sending data, polling) is the same as with the named pipes client: both implement `IScoringProgramClient`.
 
-## Firewall
+The Java, PHP and Python libraries work the same way; see [Client libraries](Clientlibraries.md). They cannot start the Data Connector: start BCS first, or have the Data Connector start at Windows logon (an option of the BCS installer).
 
-When the scoring program runs on a different computer, the Windows firewall on the BCS computer must allow inbound TCP traffic to the Data Connector service on the chosen port. The BCS installer creates this rule; when running the Data Connector manually Windows will show the "allow access" dialog the first time it listens on the network.
+## Without a client library
+
+Any http client will do. With curl, checking that the Data Connector is there and sending a Ping:
+
+```
+curl http://localhost:5079/
+
+curl -X POST http://localhost:5079/dc-scoringprogram ^
+     -H "Content-Type: application/json" ^
+     -d "{\"Command\":4,\"ClubId\":\"1234\",\"LicenceKey\":\"your-key\",\"SessionGuid\":\"\",\"SerializedData\":\"\\\"Hello\\\"\"}"
+```
+
+Mind the double serialization: `SerializedData` is a string that holds JSON. See [Overview of communication](Overviewofcommunication.md).

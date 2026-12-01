@@ -134,6 +134,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = ScoringProgramDataConnectorCommands.Connect,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.Exception,
                     SerializedData = JsonSerializer.Serialize(ex.Message)
                 };
             }
@@ -175,6 +176,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = ScoringProgramDataConnectorCommands.Connect,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.Exception,
                     SerializedData = JsonSerializer.Serialize(ex.Message)
                 };
             }
@@ -234,6 +236,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = ScoringProgramDataConnectorCommands.Disconnect,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.Exception,
                     SerializedData = ex.ToString()
                 };
             }
@@ -298,6 +301,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = ScoringProgramDataConnectorCommands.Disconnect,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.Exception,
                     SerializedData = ex.ToString()
                 };
             }
@@ -371,6 +375,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                              {
                                  RequestCommand = command,
                                  DataType = DataConnectorResponseData.Error,
+                                 ErrorType = ErrorType.EmptyResponse,
                                  SerializedData = JsonSerializer.Serialize("Empty response")
                              };
                 }
@@ -380,6 +385,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                     {
                         RequestCommand = command,
                         DataType = DataConnectorResponseData.Error,
+                        ErrorType = ErrorType.EmptyResponse,
                         SerializedData = JsonSerializer.Serialize("Empty response")
                     };
                 }
@@ -393,6 +399,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = command,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.NoConnection,
                     SerializedData = JsonSerializer.Serialize($"Pipe broken: '{ioex}'")
                 };
             }
@@ -405,6 +412,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = command,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.Exception,
                     SerializedData = JsonSerializer.Serialize(ex.Message)
                 };
             }
@@ -531,6 +539,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                              {
                                  RequestCommand = command,
                                  DataType = DataConnectorResponseData.Error,
+                                 ErrorType = ErrorType.EmptyResponse,
                                  SerializedData = JsonSerializer.Serialize("Empty response")
                              };
                 }
@@ -540,6 +549,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                     {
                         RequestCommand = command,
                         DataType = DataConnectorResponseData.Error,
+                        ErrorType = ErrorType.EmptyResponse,
                         SerializedData = JsonSerializer.Serialize("Empty response")
                     };
                 }
@@ -566,6 +576,7 @@ namespace BridgeSystems.Bridgemate.DataConnector.ScoringProgramClient
                 {
                     RequestCommand = command,
                     DataType = DataConnectorResponseData.Error,
+                    ErrorType = ErrorType.Exception,
                     SerializedData = JsonSerializer.Serialize(ex.Message)
                 };
             }

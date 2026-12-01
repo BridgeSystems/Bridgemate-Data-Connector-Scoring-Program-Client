@@ -114,6 +114,15 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
                 validationMessages.Add($"{nameof(RoundNumber)} ({RoundNumber}) must be greater than zero.");
             }
 
+            if (Hour < 0 || Hour > 23)
+            {
+                validationMessages.Add($"Invalid {nameof(Hour)} ({Hour}). Valid values are 0 to 23.");
+            }
+            if (Minute < 0 || Minute > 59)
+            {
+                validationMessages.Add($"Invalid {nameof(Minute)} ({Minute}). Valid values are 0 to 59.");
+            }
+
             if (Status <= 0 || Status>4)
             {
                 validationMessages.Add($"Invalide {nameof(Status)}:({Status}). Valid values are 1,2,3 or 4.");
