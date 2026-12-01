@@ -1,40 +1,85 @@
 # Overview
 
-Below you find all Data Transfer Objects (DTOs) and their relation according to the desired action towards BCS.
+This page shows which Data Transfer Objects (DTOs) belong to which action towards BCS: the command to use, the DTO to send and the DTO that is returned.
 
-### [Initialization](<Initializeanevent.md>)
+## Actions, commands and DTOs
 
-![Image](<lib/InitDTOPlus.png>)
+The number behind a command is its value in the `Command` property of the request; see [Overview of communication](Overviewofcommunication.md#commands). "Array of" means a JSON array of the DTO. Where the last column shows a dash the response holds no DTO, only a message.
 
-### [Continuation](<Continueanevent.md>)
+### Sending data to BCS
 
-![Image](<lib/ContinueDTOClosed.png>)
+| Action | Command | DTO sent | DTO returned |
+| --- | --- | --- | --- |
+| [Initialize an event](Initializeanevent.md) | `InitializeEvent` (5) | [InitDTO](InitDTO.md) | - |
+| [Continue an event](Continueanevent.md) | `ContinueEvent` (31) | [ContinueDTO](ContinueDTO.md) | - |
+| [Add a session](Addasession.md) | `AddSession` (7) | [AddSessionDTO](AddSessionDTO.md) | - |
+| [Update scoring groups](Updatescoringgroups.md), [delete scoring groups](Deletescoringgroups.md) | `UpdateScoringGroups` (8) | Array of [ScoringGroupDTO](ScoringGroupDTO.md) | - |
+| [Update the movement for a section or add one](Updatethemovementforasectionorad.md), [delete a section](Deleteasection.md) | `UpdateMovement` (6) | [SectionUpdateDTO](SectionUpdateDTO.md) | [SectionUpdateDTO](SectionUpdateDTO.md) with the changes |
+| [Update Bridgemate settings](UpdateBridgematesettings.md) (Bridgemate 2) | `PutBridgemate2Settings` (14) | Array of [Bridgemate2SettingsDTO](Bridgemate2SettingsDTO.md) | - |
+| [Update Bridgemate settings](UpdateBridgematesettings.md) (Bridgemate 3) | `PutBridgemate3Settings` (15) | Array of [Bridgemate3SettingsDTO](Bridgemate3SettingsDTO.md) | - |
+| [Update player data](Updateplayerdata.md) | `PutPlayerData` (11) | Array of [PlayerDataDTO](PlayerDataDTO.md) | - |
+| [Update participations](Updateparticipations.md) | `PutParticipations` (12) | Array of [ParticipationDTO](ParticipationDTO.md) | - |
+| [Update hand records](Updatehandrecords.md) | `PutHandrecords` (13) | Array of [HandrecordDTO](HandrecordDTO1.md) | - |
+| Send results | `PutResults` (10) | Array of [ResultDTO](ResultDTO.md) | - |
+| Send TD calls | `PutTdCalls` (39) | Array of [TdCallDTO](TdCallDTO.md) | - |
 
-### [Update Bridgemate settings](<UpdateBridgematesettings.md>)
+### Getting data from BCS
 
-![Image](<lib/Bridgemate2SettingsDTOClosed.png>)![Image](<lib/Bridgemate3SettingsDTOClosed.png>)
+Data that was entered on the Bridgemates or in BCS is collected by polling. Each kind of data has a command that returns the new items only and a command that returns all items. After processing the data the scoring program accepts it with the matching accept command, which sends the `LastQueueItemId` of the poll response.
 
-&nbsp;
+| Action | Poll command (new / all) | Accept command | DTO returned by the poll |
+| --- | --- | --- | --- |
+| Get results | `PollQueueForNewResults` (19) / `PollQueueForAllResults` (23) | `AcceptResultQueueItems` (27) | Array of [ResultDTO](ResultDTO.md) |
+| Get player data | `PollQueueForNewPlayerData` (20) / `PollQueueForAllPlayerData` (24) | `AcceptPlayerDataQueueItems` (28) | Array of [PlayerDataDTO](PlayerDataDTO.md) |
+| Get participations | `PollQueueForNewParticipations` (21) / `PollQueueForAllParticipations` (25) | `AcceptParticipantQueueItems` (29) | Array of [ParticipationDTO](ParticipationDTO.md) |
+| Get hand records | `PollQueueForNewHandrecords` (22) / `PollQueueForAllHandrecords` (26) | `AcceptHandrecordQueueItems` (30) | Array of [HandrecordDTO](HandrecordDTO1.md) |
+| Get TD calls | `PollQueueForNewTdCalls` (36) / `PollQueueForAllTdCalls` (37) | `AcceptTdCallQueueItems` (38) | Array of [TdCallDTO](TdCallDTO.md) |
 
-### [Update scoringgroups](<Updatescoringgroups.md>)
+### Movements and management
 
-![Image](<lib/ScoringGroupUpdateDTOClosed.png>)
+| Action | Command | DTO sent | DTO returned |
+| --- | --- | --- | --- |
+| Get the movement of a section | `GetMovement` (32) | [SectionDTO](SectionDTO.md) with only `SessionGuid` and `Letters` set | [SectionDTO](SectionDTO.md) |
+| Get the movements of all sections of a session | `GetAllMovements` (33) | None | Array of [SectionDTO](SectionDTO.md) |
+| [Manage BCS](ManageBCS.md) | `ManageBCS` (34) | [BCSManagementRequestDTO](BCSManagementRequestDTO.md) | [BCSManagementResponseDTO](BCSManagementResponseDTO.md) when information was requested |
+| Clear the data of the Data Connector | `ClearData` (35) | None | - |
 
-### [Update movement](<Updatethemovementforasectionorad.md>)
+## Class diagrams
 
-![Image](<lib/MovementUpdateDTOClosed.png>)
+The diagrams below show how the DTOs of each action contain each other.
 
-### [Update handrecords](<Updatehandrecords.md>)
+### Initialization
 
-![Image](<lib/handrecordDTOClosed.png>)
+The movement part of the [InitDTO](InitDTO.md). The InitDTO also holds arrays of PlayerDataDTO, ParticipationDTO, HandrecordDTO, Bridgemate2SettingsDTO and Bridgemate3SettingsDTO.
 
-### [Add session](<Addasession.md>)
+![InitDTO](<lib/InitDTOPlus.png>)
 
-![Image](<lib/AddSessionDTO 2.png>)
+### Continuation
 
-&nbsp;
+![ContinueDTO](<lib/ContinueDTOClosed.png>)
 
-### [BCS Management](<ManageBCS.md>)
+### Update Bridgemate settings
 
-![Image](<lib/BCSManagementDTOClosed 1.png>)
+![Bridgemate2SettingsDTO](<lib/Bridgemate2SettingsDTOClosed.png>) ![Bridgemate3SettingsDTO](<lib/Bridgemate3SettingsDTOClosed.png>)
 
+### Update scoring groups
+
+![ScoringGroupDTO](<lib/ScoringGroupUpdateDTOClosed.png>)
+
+### Update movement
+
+The movement part of the [SectionUpdateDTO](SectionUpdateDTO.md). The SectionUpdateDTO also holds optional arrays of PlayerDataDTO (`AddedPlayers`) and ParticipationDTO (`Participations`).
+
+![SectionUpdateDTO](<lib/MovementUpdateDTOClosed.png>)
+
+### Update hand records
+
+![HandrecordDTO](<lib/handrecordDTOClosed.png>)
+
+### Add session
+
+![AddSessionDTO](<lib/AddSessionDTO 2.png>)
+
+### BCS management
+
+![BCS management DTOs](<lib/BCSManagementDTOClosed 1.png>)

@@ -1,23 +1,56 @@
 # BCSManagementRequestDTO
 
-![Image](<lib/BCSManamgementRequestDTO.png>)
+The BCSManagementRequestDTO is sent by the scoring program with the ManageBCS (34) command, see [Manage BCS](ManageBCS.md) and the [overview of communication](Overviewofcommunication.md#commands). It can be used to:
 
-The BCSManagementDTO can be used to send a shut down request to Bridgemate Control Software. It can also be used to query some data about what events are known and which of them currently is being administered. Last it is possible to ask for the location of the scoring file in order to include this in back-ups.
+- ask Bridgemate Control Software (BCS) to shut down;
+- query which event and sessions BCS is currently administering;
+- query which sessions are known in the scoring file;
+- ask for the location of the scoring file and of the Data Connector database, for instance to include them in back-ups.
 
-Depending on the given command the request will return different data.The BCSManagemenRequetDTO is sent with a [ManageBCS command](<Overviewofcommunication.md#OverviewOfCommands>)
+Unlike most other DTOs it is sent as a single object, not as an array. The SessionGuid of the request is left empty.
 
-&nbsp;
+## Properties
 
-Below are the commands that can be given and their effects:
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| Command | integer | Yes | One of the command values below, or a valid combination of them (the sum of the values). |
+| ValidationMessages | array of string | No | Filled by the validation of the DTO. Do not set it. |
 
-| **Command** | **Effect** | **Returns** |
-| --- | --- | --- |
-| &#49;: ShutDownNow | Sends a request to BCS to shut&nbsp; down immediately, Mind that this can cause previous data that was sent not to be processed. | A ScoringProgramResponse with its DataType set to OK or an error code. No serialized data is returned. |
-| &#50;: GetRunningSessions | Queries which event is currently being administered. | A ScoringProgramResponse with as DataType EventInfo or an errorcode. The SerializedData property contains a [BCSManagementResponseDTO](<BCSManagementResponseDTO.md>). |
-| &#52;: GetScoringFileLocation | Queries which scoring file is currently in use and where it is located. | A ScoringProgramResponse with as DataType ScoringFileLocation or an errorcode. The SerializedData property contains a [BCSManagementResponseDTO](<BCSManagementResponseDTO.md>). |
-| &#56;: GetAllSessionsInformation | Queries which events are present in the current scoring file. | A ScoringProgramResponse with as DataType AllSessionsInfo or an errorcode. The SerializedData property contains a [BCSManagementResponseDTO](<BCSManagementResponseDTO.md>). |
-| &#54;:&nbsp; 2+4 | Combines the two commands | A ScoringProgramResponse with as DataType EventInfo or an errorcode. The SerializedData property contains a[ BCSManagementResponseDTO](<BCSManagementResponseDTO.md>). |
+## Command values
 
+| Value | Name | Effect | Response |
+| --- | --- | --- | --- |
+| 1 | ShutDownNow | The request to shut down is passed on to BCS. Mind that data that was sent just before may not have been processed yet when BCS closes. | Data type OK (1). SerializedData contains a text message, not a DTO. |
+| 2 | GetRunningSessions | Queries the event and the sessions that BCS is currently administering. | Data type EventInfo (17). SerializedData contains a [BCSManagementResponseDTO](BCSManagementResponseDTO.md). |
+| 4 | GetScoringFileLocation | Queries the location of the scoring file. | Data type EventInfo (17). SerializedData contains a [BCSManagementResponseDTO](BCSManagementResponseDTO.md). |
+| 8 | GetAllSessionsInformation | Queries all sessions that are present in the scoring file, with their sections. | Data type AllSessionsInfo (18). SerializedData contains a [BCSManagementResponseDTO](BCSManagementResponseDTO.md). |
+| 16 | GetDataConnectorFileLocation | Queries the location of the database of the Data Connector. | Data type EventInfo (17). SerializedData contains a [BCSManagementResponseDTO](BCSManagementResponseDTO.md). |
 
-&nbsp;
+When something goes wrong the response has data type Error (4); see the [error types](Overviewofcommunication.md#error-types).
 
+## Combinations
+
+The values 2, 4 and 16 are flags that can be added up to combine the queries in one request. The response then has data type EventInfo (17) and one [BCSManagementResponseDTO](BCSManagementResponseDTO.md) that holds all requested data.
+
+| Value | Combination |
+| --- | --- |
+| 6 | GetRunningSessions + GetScoringFileLocation |
+| 18 | GetRunningSessions + GetDataConnectorFileLocation |
+| 20 | GetScoringFileLocation + GetDataConnectorFileLocation |
+| 22 | GetRunningSessions + GetScoringFileLocation + GetDataConnectorFileLocation |
+
+ShutDownNow (1) and GetAllSessionsInformation (8) must be sent on their own.
+
+Do not use other values. The Data Connector rejects them with error type Validation (5). The only exceptions are the combinations of GetAllSessionsInformation with a file location (12 and 28): the Data Connector answers these with data type EventInfo (17), so they do not return the overview of all sessions.
+
+The properties of the BCSManagementResponseDTO that were not asked for are returned empty: without GetRunningSessions the list of sessions is empty, without GetScoringFileLocation the ScoringFilePath is empty, and without GetDataConnectorFileLocation the DataConnectorFilePath is empty.
+
+## Example
+
+A request for the running sessions and the scoring file location:
+
+```json
+{
+  "Command": 6
+}
+```

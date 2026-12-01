@@ -1,366 +1,141 @@
 # Initialize an event
 
-### Procedure
+An event is initialized with the `InitializeEvent` command and an [InitDTO](InitDTO.md). The event can have one or more sessions. Initialization creates a new event in BCS and resets the Bridgemate servers. To restart an existing event without clearing the Bridgemates, [continue the event](Continueanevent.md) instead.
 
-![Image](<lib/Initialize.png>)
+## Procedure
 
-### Data structure
+![Initialize an event](<lib/Initialize.png>)
 
-![Image](<lib/InitDTOPlus.png>)
+## Description
 
-&nbsp;
+The InitDTO holds the complete structure of the event:
 
-### Description
+![The InitDTO and the objects it contains](<lib/InitDTOPlus.png>)
 
-An event can be initialized with one or more sessions.Initialization is done using the [InitializeEvent](<Overviewofcommunication.md>) command and an [InitDTO](<InitDTO.md>). The SessionGuid must not be set in the [ScoringProgramRequest](<Overviewofcommunication.md#Diagram>). This DTO must at least contain information on the scoring method, the scoring group for each section and the movement.
+1. Compose an [InitDTO](InitDTO.md).
+   - Set its [Commands](InitDTO.md#commands) property. It tells the Data Connector and BCS what to do: start BCS, reset, start reading and so on. The usual value is 135.
+   - Add one or more [SessionDTOs](SessionDTO.md). Each session holds its [scoring groups](ScoringGroupDTO.md), each scoring group its [sections](SectionDTO.md), each section its [tables](TableDTO.md) and each table its [rounds](RoundDTO.md). Together they define the scoring method, the scoring group of every section and the movement.
+   - With more than one session, set the `EventGuid` of the InitDTO and of every session to the same value. See [Event guid](InitDTO.md#event-guid).
+   - Optionally add player data, participations (the positions of the players at the tables), hand records and Bridgemate settings. They can also be sent later, but including them here is faster. Board results are not part of the initialization data; they are sent later.
+2. Create the request (see [Overview of communication](Overviewofcommunication.md)):
+   - `Command`: 5 (`InitializeEvent`).
+   - `SessionGuid`: an empty string. An initialization does not address a single session.
+   - `SerializedData`: the InitDTO, serialized to a JSON string.
+3. Send the request and check the response.
+   - On success the `DataType` is 1 (`OK`) and the `ErrorType` is 0 (`None`). The `SessionGuid` of the response is empty.
+   - When the InitDTO breaks one of its [validation rules](InitDTO.md#validation-rules) or contains an invalid movement, the `DataType` is 4 (`Error`), the `ErrorType` is 5 (`Validation`) and `SerializedData` holds the messages. Nothing is stored in that case.
+   - Other errors are listed under [Error types](Overviewofcommunication.md#error-types).
 
-Player data, starting posititons and handrecords are optional. Board results are no part of initialization data but can be sent later.N
+When the request is accepted, the Data Connector:
 
-Furthermore, the InitDTO contains a [Commands](<InitDTO.md#Commands>) property that specifies which actions the Bridgemate Control Software must undertake&nbsp; when it has been launched.
+- clears all its data when `Commands` includes 128; otherwise it removes the data that is still queued for the sessions of the InitDTO and the movements it had stored for them;
+- stores the movement of every section and the player data, which it uses to validate the results, participations and hand records that are sent later;
+- starts BCS when `Commands` includes 1 and BCS is not yet running;
+- queues the InitDTO for BCS.
 
-**Note**
+BCS, started with the value 2 (Reset) in `Commands`, then collects the InitDTO, creates the event in its scoring database and uploads the data to the Bridgemate servers. An event with the same event guid that BCS already holds is replaced. Mind that the start-up options in `Commands` only reach BCS when the Data Connector starts it; see [Commands](InitDTO.md#commands).
 
-A player, as identified by his playernumber, may only exist once in the event. In the case that a player participates in both events make sure to duplicate the player with a different playernumber.
+An `OK` response means that the Data Connector has accepted the request. It does not tell whether BCS has started or has processed the data. The `ManageBCS` command can be used to ask BCS which sessions it knows; see [Manage BCS](ManageBCS.md).
 
-### Example json code
+### Notes
 
-The code below shows the minimum required json data to send to initialize a session with four pairs that all meet each other.
+- A player number may occur only once in the player data of an InitDTO. When a player takes part in more than one session of the event, add the player once for each session, each time with a different player number.
+- Section letters and scoring group numbers must be unique within the event, also across sessions.
 
+## Example
+
+The example initializes an event with one session, one scoring group and one section of two tables, in which four pairs all meet each other in three rounds. It shows the minimum data that is required.
+
+The request. `SerializedData` is a string: it holds the JSON of the InitDTO, so the InitDTO is JSON nested inside JSON. `ClubId` and `LicenceKey` are only needed for communication over HTTP.
+
+```json
 {
-
-&nbsp; "Command": 5,
-
-&nbsp; "SessionGuid: """,
-
-&nbsp; "SerializedData":
-
-&nbsp; {
-
-&nbsp; &nbsp; "Commands": 135,
-
-&nbsp; &nbsp; "EventGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; "AlternativeDataFolder": null,
-
-&nbsp; &nbsp; "Sessions": \[
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; "ScoringGroups": \[
-
-&nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Sections": \[
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "ScoringGroupNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Letters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Name": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Winners": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "GameType": 10,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "EWMoveBeforePlay": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MissingPair": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "IsCombiSection": false,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "NorthSouthPairSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "EastWestPairSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "IsDeleted": false,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Tables": \[
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Rounds": \[
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "RoundNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "LowBoardNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "HighBoardNumber": 4,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairNS": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairEW": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamNS": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamEW": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableTableNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableRoundNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Updated": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; },
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "RoundNumber": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "LowBoardNumber": 5,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "HighBoardNumber": 8,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairNS": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairEW": 3,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamNS": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamEW": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableTableNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableRoundNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Updated": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; },
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "RoundNumber": 3,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "LowBoardNumber": 9,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "HighBoardNumber": 12,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairNS": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairEW": 4,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamNS": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamEW": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableTableNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableRoundNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Updated": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; }
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; \]
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; },
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Rounds": \[
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "RoundNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "LowBoardNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "HighBoardNumber": 4,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairNS": 3,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairEW": 4,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamNS": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamEW": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableTableNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableRoundNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Updated": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; },
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "RoundNumber": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "LowBoardNumber": 5,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "HighBoardNumber": 8,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairNS": 4,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairEW": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamNS": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamEW": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableTableNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableRoundNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Updated": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; },
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TableNumber": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "RoundNumber": 3,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "LowBoardNumber": 9,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "HighBoardNumber": 12,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairNS": 2,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "PairEW": 3,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamNS": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "TeamEW": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableSectionLetters": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableTableNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "MatesTableRoundNumber": 0,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Updated": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; }
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; \]
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; }
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; \]
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; }
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; \],
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "ScoringGroupNumber": 1,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "ScoringMethod": 10,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "Name": null,
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; "IsDeleted": false
-
-&nbsp; &nbsp; &nbsp; &nbsp; }
-
-&nbsp; &nbsp; &nbsp; \],
-
-&nbsp; &nbsp; &nbsp; "EventGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; &nbsp; "Name": "Minimal Session",
-
-&nbsp; &nbsp; &nbsp; "Year": 2024,
-
-&nbsp; &nbsp; &nbsp; "Month": 6,
-
-&nbsp; &nbsp; &nbsp; "Day": 3,
-
-&nbsp; &nbsp; &nbsp; "Hour": 0,
-
-&nbsp; &nbsp; &nbsp; "Minute": 0,
-
-&nbsp; &nbsp; &nbsp; "ShowInApp": true,
-
-&nbsp; &nbsp; &nbsp; "EWReturnHome": false,
-
-&nbsp; &nbsp; &nbsp; "PairsMoveAccrossField": false
-
-&nbsp; &nbsp; }
-
-&nbsp; \],
-
-&nbsp; &nbsp; "PlayerData": null,
-
-&nbsp; &nbsp; "Participations": null,
-
-&nbsp; &nbsp; "Handrecords": null,
-
-&nbsp; &nbsp; "Bridgemate2Settings": null,
-
-&nbsp; &nbsp; "Bridgemate3Settings": null
-
-&nbsp; }&nbsp;
-
+  "Command": 5,
+  "ClubId": "",
+  "LicenceKey": "",
+  "SessionGuid": "",
+  "SerializedData": "<the JSON of the InitDTO below, serialized as a string>"
 }
+```
 
-&nbsp;
+The InitDTO. Properties that are left out take their default value (`false`, 0 or `null`).
 
-&nbsp;
+```json
+{
+  "Commands": 135,
+  "EventGuid": "6D115AF1ABEB4462A299B1FE86274949",
+  "AlternativeDataFolder": null,
+  "Sessions": [
+    {
+      "ScoringGroups": [
+        {
+          "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
+          "Sections": [
+            {
+              "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
+              "ScoringGroupNumber": 1,
+              "Letters": "A",
+              "Name": null,
+              "Winners": 1,
+              "GameType": 10,
+              "Tables": [
+                {
+                  "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
+                  "SectionLetters": "A",
+                  "TableNumber": 1,
+                  "Rounds": [
+                    { "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949", "SectionLetters": "A", "TableNumber": 1, "RoundNumber": 1, "LowBoardNumber": 1, "HighBoardNumber": 4, "PairNS": 1, "PairEW": 2 },
+                    { "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949", "SectionLetters": "A", "TableNumber": 1, "RoundNumber": 2, "LowBoardNumber": 5, "HighBoardNumber": 8, "PairNS": 1, "PairEW": 3 },
+                    { "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949", "SectionLetters": "A", "TableNumber": 1, "RoundNumber": 3, "LowBoardNumber": 9, "HighBoardNumber": 12, "PairNS": 1, "PairEW": 4 }
+                  ]
+                },
+                {
+                  "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
+                  "SectionLetters": "A",
+                  "TableNumber": 2,
+                  "Rounds": [
+                    { "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949", "SectionLetters": "A", "TableNumber": 2, "RoundNumber": 1, "LowBoardNumber": 1, "HighBoardNumber": 4, "PairNS": 3, "PairEW": 4 },
+                    { "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949", "SectionLetters": "A", "TableNumber": 2, "RoundNumber": 2, "LowBoardNumber": 5, "HighBoardNumber": 8, "PairNS": 4, "PairEW": 2 },
+                    { "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949", "SectionLetters": "A", "TableNumber": 2, "RoundNumber": 3, "LowBoardNumber": 9, "HighBoardNumber": 12, "PairNS": 2, "PairEW": 3 }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ScoringGroupNumber": 1,
+          "ScoringMethod": 10,
+          "Name": null,
+          "IsDeleted": false
+        }
+      ],
+      "EventGuid": "6D115AF1ABEB4462A299B1FE86274949",
+      "SessionGuid": "6D115AF1ABEB4462A299B1FE86274949",
+      "Name": "Minimal session",
+      "Year": 2024,
+      "Month": 6,
+      "Day": 3,
+      "Hour": 19,
+      "Minute": 30,
+      "ShowInApp": false
+    }
+  ],
+  "PlayerData": null,
+  "Participations": null,
+  "Handrecords": null,
+  "Bridgemate2Settings": null,
+  "Bridgemate3Settings": null
+}
+```
 
+The response to a successful request. Its `SerializedData` is again a JSON string.
+
+```json
+{
+  "RequestCommand": 5,
+  "DataType": 1,
+  "LastQueueItemId": 12,
+  "ErrorType": 0,
+  "SessionGuid": "",
+  "SerializedData": "\"OK\""
+}
+```

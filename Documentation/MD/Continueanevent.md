@@ -1,44 +1,61 @@
 # Continue an event
 
-### Procedure
+An event that was [initialized](Initializeanevent.md) earlier can be continued with the `ContinueEvent` command and a [ContinueDTO](ContinueDTO.md), for example after BCS has been closed. BCS opens the event with all its sessions from its scoring database. Unlike an initialization, this does not create a new event and does not reset the Bridgemate servers.
 
-![Image](<lib/Continue.png>)
+## Procedure
 
-### Data structure
+![Continue an event](<lib/Continue.png>)
 
-![Image](<lib/ContinueDTO.png>)
+## Description
 
-### Description
+1. Compose a [ContinueDTO](ContinueDTO.md).
+   - Set `EventGuid` to the guid of the event that must be continued. This is the event guid that was used at initialization; when the event was initialized with one session and without an event guid, it is the `SessionGuid` of that session. See [Event guid](InitDTO.md#event-guid).
+   - Set its [Commands](ContinueDTO.md#commands) property. The usual value is 5: start BCS (1) and start reading (4). The values 2 (Reset) and 8 (Show in App) of the [InitDTO](InitDTO.md#commands) are not allowed here.
+2. Create the request (see [Overview of communication](Overviewofcommunication.md)):
+   - `Command`: 31 (`ContinueEvent`).
+   - `SessionGuid`: an empty string. This is required: BCS only finds the continue data when the `SessionGuid` of the request is empty.
+   - `SerializedData`: the ContinueDTO, serialized to a JSON string.
+3. Send the request and check the response.
+   - On success the `DataType` is 1 (`OK`) and the `ErrorType` is 0 (`None`).
+   - When `Commands` contains a value that is not allowed, the `DataType` is 4 (`Error`), the `ErrorType` is 5 (`Validation`) and the command is not executed.
+   - Other errors are listed under [Error types](Overviewofcommunication.md#error-types).
 
-To continue a previously initialized event with its sessions use the [ContinueEvent](<Overviewofcommunication.md#OverviewOfCommands>) command and a [ContinueDTO](<ContinueDTO.md>). The SessionGuid must not be set in the [ScoringProgramRequest](<Overviewofcommunication.md#Diagram>). This DTO must contain a valid EventGuid.
+When the request is accepted, the Data Connector starts BCS if `Commands` includes 1 and BCS is not yet running, and queues the ContinueDTO for BCS. BCS, started with the value 4 (Start reading) in `Commands`, collects the ContinueDTO, opens the event and starts reading.
 
-Furthermore, the ContinueDTO contains a [Commands](<InitDTO.md#Commands>) property that specifies which actions the Bridgemate Control Software must undertake&nbsp; when it has been launched.
+An `OK` response means that the Data Connector has accepted the request. The Data Connector does not check whether the event exists, and the response does not tell whether BCS has started or has opened the event. The `ManageBCS` command can be used to ask BCS which sessions it is administering; see [Manage BCS](ManageBCS.md).
 
-### Example json code
+## Example
 
-The code below shows json data that needs to be sent to continue a previously initialized event.
+The request. `SerializedData` is a string that holds the JSON of the ContinueDTO. `ClubId` and `LicenceKey` are only needed for communication over HTTP.
 
+```json
 {
+  "Command": 31,
+  "ClubId": "",
+  "LicenceKey": "",
+  "SessionGuid": "",
+  "SerializedData": "<the JSON of the ContinueDTO below, serialized as a string>"
+}
+```
 
-&nbsp; "Command":30,
+The ContinueDTO:
 
-&nbsp; "SessionGuid":"",
+```json
+{
+  "EventGuid": "6D115AF1ABEB4462A299B1FE86274949",
+  "Commands": 5,
+  "AlternativeDataFolder": null
+}
+```
 
-&nbsp; "SeriallizedData":
+With the ContinueDTO serialized into it, the complete request looks like this:
 
-&nbsp; {
-
-&nbsp; &nbsp; "EventGuid": "6D115AF1ABEB4462A299B1FE86274949",
-
-&nbsp; &nbsp; "Commands": 5,
-
-&nbsp; &nbsp; "AlternativeDataFolder": null
-
-&nbsp; }
-
-}&nbsp;
-
-&nbsp;
-
-&nbsp;
-
+```json
+{
+  "Command": 31,
+  "ClubId": "",
+  "LicenceKey": "",
+  "SessionGuid": "",
+  "SerializedData": "{\"EventGuid\":\"6D115AF1ABEB4462A299B1FE86274949\",\"Commands\":5,\"AlternativeDataFolder\":null}"
+}
+```

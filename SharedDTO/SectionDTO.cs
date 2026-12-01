@@ -178,9 +178,12 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
             {
                 SessionGuid = updatedSection.SessionGuid,
                 Letters = updatedSection.Letters,
+                Name = updatedSection.Name,
                 Winners = updatedSection.Winners,
                 GameType = updatedSection.GameType,
                 ScoringGroupNumber = updatedSection.ScoringGroupNumber,
+                EWMoveBeforePlay = updatedSection.EWMoveBeforePlay,
+                MissingPair = updatedSection.MissingPair,
                 KeepBridgematesAlive = updatedSection.KeepBridgematesAlive,
                 IsCombiSection = updatedSection.IsCombiSection,
                 NorthSouthPairSectionLetters = updatedSection.NorthSouthPairSectionLetters,

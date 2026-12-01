@@ -3,6 +3,14 @@ name: Publish NuGet Package
 on:
   push:
     branches: [ master ]
+    # A push that only touches the developer's guide or the community files changes nothing in the package:
+    # no version bump, no NuGet release. README.md is not listed, because it is packed into the package.
+    paths-ignore:
+      - 'Documentation/**'
+      - 'SUPPORT.md'
+      - 'CONTRIBUTING.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/DISCUSSION_TEMPLATE/**'
 
 jobs:
   publish:

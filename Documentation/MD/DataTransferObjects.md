@@ -1,197 +1,74 @@
 # Data Transfer Objects
 
-# Introduction
+## Introduction
 
-All data exchange between the external scoring program and the Data Connector is done using DTOs: Data Transfer Objects. How a DTO is strucured will be dependent on the programming language used. This document will use UML to show the structure of the DTOs. A DTO must be serialized as json when sent to the Data Connector. When the Data Connector responds with data, this data will also be a json-serialized DTO.
+All data exchange between the scoring program and the Data Connector is done with DTOs: Data Transfer Objects. A DTO is a plain data structure: it only has public properties, no behaviour. It is serialized as JSON when it is sent to the Data Connector, and when the Data Connector responds with data, that data is a JSON-serialized DTO as well.
 
-Obviously a DTO can only have public properties and have no functions.
+How a DTO looks in code depends on the programming language. This manual therefore describes every DTO by its JSON: a table with the name, type and meaning of each property, followed by the rules the values must obey. The [Overview](Overview.md) shows which DTO belongs to which command.
 
-&nbsp;
+Rules that apply to all DTOs:
 
-Mind: the requests to and the responsesn from the Data Connector are layered and have two levels of json data. See the section on how to exchange data for a detailed explanation.
+- Property names are written exactly as in the tables of this manual (PascalCase, for example `SessionGuid`). They are case-sensitive.
+- Enumerations are sent as integers.
+- A property that is left out takes its default value: `0`, `false` or `null`.
+- A session guid is a string of exactly 32 characters that only contains the digits `0`-`9` and the capitals `A`-`F`: a guid in upper case without dashes or braces, for example `4F24D8A22B6C4A729E6A8901A5A8B3C1`.
+- Every DTO that can be sent to the Data Connector has a `ValidationMessages` property. It is not input: the `Validate` function of the client libraries fills it with the problems it found. Leave it out or `null` when sending.
 
-&nbsp;
+Mind that requests to and responses from the Data Connector are layered and have two levels of JSON: the DTO is serialized to a JSON string, and that string is the value of the `SerializedData` property of the request or response, which is serialized as JSON itself. See [Data exchange](Dataexchange.md) and [Overview of communication](Overviewofcommunication.md) for a detailed explanation.
 
-# Example
+## Client libraries
 
-This is a class diagram of the TableDTO, representing a table in the session's movement.
+Client libraries are available for .NET, Java, PHP and Python. The .NET library is the reference: its DTO classes define the JSON format. The DTO classes of the Java, PHP and Python libraries are generated from the .NET classes, so all libraries exchange the same JSON, with the same property names. Only the way a property is accessed in code follows the conventions of the language, for example camelCase field names in Java and snake_case field names in Python.
 
-&nbsp;
+## Example
 
-![Image](<lib/TableDTO 1.png>)
+The [TableDTO](TableDTO.md) represents a table in the movement of a session. In C# the class looks like this:
 
-&nbsp;
-
-In C# the TableDTO class or struct would be something like:\
-&nbsp;
-
-&nbsp; &nbsp; public class TableDTO
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; public string SessionGuid
-
-&nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; get; set;
-
-&nbsp; &nbsp; &nbsp; &nbsp; }\
-&nbsp; &nbsp; &nbsp; &nbsp;
-
-&nbsp; &nbsp; &nbsp; &nbsp; public string SectionLetters
-
-&nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; get; set;
-
-&nbsp; &nbsp; &nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; &nbsp; &nbsp; public int TableNumber
-
-&nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; get; set;
-
-&nbsp; &nbsp; &nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; &nbsp; &nbsp; public RoundDTO\[\] Rounds
-
-&nbsp; &nbsp; &nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; get; set;
-
-&nbsp; &nbsp; &nbsp; &nbsp; }
-
-&nbsp;&nbsp; &nbsp; )
-
-&nbsp;
-
-while in Java it would be something like:\
-\
-public class TableDTO {
-
-&nbsp; &nbsp; private String sessionGuid;
-
-&nbsp; &nbsp; private String sectionLetters;
-
-&nbsp; &nbsp; private int tableNumber;
-
-&nbsp; &nbsp; private RoundDTO\[\] rounds;\
-&nbsp;
-
-&nbsp; &nbsp; public String getSessionGuid() {
-
-&nbsp; &nbsp; &nbsp; &nbsp; return sessionGuid;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public void setSessionGuid(String sessionGuid) {
-
-&nbsp; &nbsp; &nbsp; &nbsp; this.sessionGuid = sessionGuid;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public String getSectionLetters() {
-
-&nbsp; &nbsp; &nbsp; &nbsp; return sectionLetters;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public void setSectionLetters(String sectionLetters) {
-
-&nbsp; &nbsp; &nbsp; &nbsp; this.sectionLetters = sectionLetters;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public int getTableNumber() {
-
-&nbsp; &nbsp; &nbsp; &nbsp; return tableNumber;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public void setTableNumber(int tableNumber) {
-
-&nbsp; &nbsp; &nbsp; &nbsp; this.tableNumber = tableNumber;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public RoundDTO\[\] getRounds() {
-
-&nbsp; &nbsp; &nbsp; &nbsp; return rounds;
-
-&nbsp; &nbsp; }\
-&nbsp;
-
-&nbsp; &nbsp; public void setRounds(RoundDTO\[\] rounds) {
-
-&nbsp; &nbsp; &nbsp; &nbsp; this.rounds = rounds;
-
-&nbsp; &nbsp; }
-
-}
-
-&nbsp;
-
-The json serialized data for a TableDTO representing table A3 with two rounds would be something like:\
+```csharp
+public class TableDTO
 {
-
-&nbsp; "SessionGuid": "4f24d8a2-2b6c-4a72-9e6a-8901a5a8b3c1",
-
-&nbsp; "SectionLetters": "A",
-
-&nbsp; "TableNumber": 3,
-
-&nbsp; "Rounds": \[
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; "SessionGuid": "4f24d8a2-2b6c-4a72-9e6a-8901a5a8b3c1",
-
-&nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; "TableNumber": 3,
-
-&nbsp; &nbsp; &nbsp; "RoundNumber": 1,
-
-&nbsp; &nbsp; &nbsp; "LowBoardNumber": 9,
-
-&nbsp; &nbsp; &nbsp; "HighBoardNumber": 12,
-
-&nbsp; &nbsp; &nbsp; "PairNS": 5,
-
-&nbsp; &nbsp; &nbsp; "PairEW": 6,
-
-&nbsp; &nbsp; },
-
-&nbsp; &nbsp; {
-
-&nbsp; &nbsp; &nbsp; "SessionGuid": "4f24d8a2-2b6c-4a72-9e6a-8901a5a8b3c1",
-
-&nbsp; &nbsp; &nbsp; "SectionLetters": "A",
-
-&nbsp; &nbsp; &nbsp; "TableNumber": 3,
-
-&nbsp; &nbsp; &nbsp; "RoundNumber": 2,
-
-&nbsp; &nbsp; &nbsp; "LowBoardNumber": 9,
-
-&nbsp; &nbsp; &nbsp; "HighBoardNumber": 12,
-
-&nbsp; &nbsp; &nbsp; "PairNS": 4,
-
-&nbsp; &nbsp; &nbsp; "PairEW": 8,
-
-&nbsp; &nbsp; }
-
-&nbsp; \]
-
+    public string SessionGuid { get; set; }
+    public string SectionLetters { get; set; }
+    public int TableNumber { get; set; }
+    public Bm3ConnectionModeOption ConnectionMode { get; set; }
+    public bool KeepBridgematesAlive { get; set; }
+    public RoundDTO[] Rounds { get; set; }
+    public string[] ValidationMessages { get; set; }
 }
+```
 
+The JSON for a TableDTO that represents table A3 with two rounds is:
+
+```json
+{
+  "SessionGuid": "4F24D8A22B6C4A729E6A8901A5A8B3C1",
+  "SectionLetters": "A",
+  "TableNumber": 3,
+  "ConnectionMode": 0,
+  "KeepBridgematesAlive": false,
+  "Rounds": [
+    {
+      "SessionGuid": "4F24D8A22B6C4A729E6A8901A5A8B3C1",
+      "SectionLetters": "A",
+      "TableNumber": 3,
+      "RoundNumber": 1,
+      "LowBoardNumber": 9,
+      "HighBoardNumber": 12,
+      "PairNS": 5,
+      "PairEW": 6
+    },
+    {
+      "SessionGuid": "4F24D8A22B6C4A729E6A8901A5A8B3C1",
+      "SectionLetters": "A",
+      "TableNumber": 3,
+      "RoundNumber": 2,
+      "LowBoardNumber": 13,
+      "HighBoardNumber": 16,
+      "PairNS": 4,
+      "PairEW": 8
+    }
+  ]
+}
+```
+
+The [RoundDTO](RoundDTO.md) has more properties than shown here; the ones that are left out take their default value.

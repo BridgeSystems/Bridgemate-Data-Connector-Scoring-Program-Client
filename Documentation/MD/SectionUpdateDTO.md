@@ -1,78 +1,73 @@
 # SectionUpdateDTO
 
-![Image](<lib/SectionUpdateDTO.png>)
+A SectionUpdateDTO is sent with the `UpdateMovement` command (6) to change the movement of a section during play, to add a section to a running session, or to delete a section. It holds the same data as a [SectionDTO](SectionDTO.md), plus the scoring group data needed to place a new section, optional players and participations, and the `IsDeleted` flag.
 
-The SectionUpdateDTO contains the movement for an updated or new section or it signals that the given section must be deleted. It is sent with the [UpdateMovement](<Overviewofcommunication.md#OverviewOfCommands>) command. The DTO must contain infomration on the scoring group it should be added to. If the scoring group with the given ScoringGroupNumber is not yet present, it will be created.
+The Data Connector also answers a successful `UpdateMovement` request with a SectionUpdateDTO: it lists what was changed. See [Update the movement for a section or add one](Updatethemovementforasectionorad.md#response) and [Delete a section](Deleteasection.md).
 
-##### SessionGuid property
+## Properties
 
-Required. A guid uniquely defining the session. Must be exactly 32 character long, uppercase and cannot contaim dashes or curly braces.
+When `IsDeleted` is `true` only `SessionGuid` and `Letters` are used; all other properties are ignored. The "Required" column applies to an update that is not a deletion.
 
-##### AddedPlayers
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `SessionGuid` | string | Yes | The session guid of the session the section belongs to. Exactly 32 characters, digits `0`-`9` and capitals `A`-`F` only: no dashes, no braces, no lower case. Must be equal to the `SessionGuid` of the request. |
+| `ClubId` | string | When using HTTP | The club id, the same value as the `ClubId` of the request. |
+| `ScoringGroupNumber` | integer | Yes | The number of the scoring group the section belongs to. Greater than zero. If no scoring group with this number exists yet, BCS creates it. |
+| `ScoringGroupScoringMethod` | integer | Yes | The scoring method of the scoring group. For an existing scoring group it must be the scoring method that group already has; for a new scoring group it sets the scoring method. Valid values are `10`, `20`, `21`, `22`, `25`, `26`, `27`, `30`, `31`, `35`, `36`, `40`, `50`, `51`, `60` and `70`; their meaning is listed with the [ScoringGroupDTO](ScoringGroupDTO.md). |
+| `Letters` | string | Yes | Identifies the section. When a section with these letters exists in the session it is updated, otherwise it is added. One capital letter, or the same capital letter two or three times: `A`-`Z`, `AA`-`ZZ`, `AAA`-`ZZZ`. |
+| `Name` | string | No | A descriptive name for the section. |
+| `Winners` | integer | Yes | `1` for one winner, `2` for two winners. See the [SectionDTO](SectionDTO.md#winners). |
+| `GameType` | integer | Yes | `10` for pairs, `20` for individual, `30` for teams. |
+| `EWMoveBeforePlay` | integer | No | Currently not supported; leave it at `0`. Its absolute value cannot be higher than the number of tables. |
+| `MissingPair` | integer | No | The number of a pair that is absent for the whole session. See the [SectionDTO](SectionDTO.md) for details. A negative value (a missing East-West pair) is only valid in a two-winner section. |
+| `KeepBridgematesAlive` | boolean | No | Default `false`. When `true` the Bridgemates of the section wait for new round data after the results of the last known round have been entered, instead of ending the session. The value is applied to all Bridgemates of the section each time it changes. See [Changing only KeepBridgematesAlive](#changing-only-keepbridgematesalive). |
+| `IsCombiSection` | boolean | No | Default `false`. When `true` the section hosts the two pairs that would otherwise have a sit-out in their own sections. |
+| `NorthSouthPairSectionLetters` | string | If `IsCombiSection` is `true` | The letters of the section the North-South pair of each round comes from. That section must already exist when a combi section is added. |
+| `EastWestPairSectionLetters` | string | If `IsCombiSection` is `true` | The letters of the section the East-West pair of each round comes from. That section must already exist when a combi section is added. |
+| `IsDeleted` | boolean | No | Default `false`. When `true` the section is deleted. `Tables` must then be empty or absent. See [Delete a section](Deleteasection.md). |
+| `AddedPlayers` | array of [PlayerDataDTO](PlayerDataDTO.md) | No | Players that have not been sent to the Data Connector before, for example the players of a pair that arrived late. |
+| `HasExplicitParticipations` | boolean | Yes | Must be the value the section was created with; a different value is a validation error. For a new section it sets the value. See the [SectionDTO](SectionDTO.md#explicit-participations) for its meaning. |
+| `Participations` | array of [ParticipationDTO](ParticipationDTO.md) | If `HasExplicitParticipations` is `true` | See [Participations](#participations). |
+| `Tables` | array of [TableDTO](TableDTO.md) | Yes | The complete movement of the section as it is after the update: all tables with all their rounds, also the ones that did not change. A table that is left out is deleted. |
+| `ValidationMessages` | array of string | No | Not input. The `Validate` function of the client libraries fills it with the problems it found. Leave it out or `null` when sending. |
 
-Optional.An array of [PlayerDataDTOs](<PlayerDataDTO.md>). Should at least contain player data for players that have not been added beofre.
+## Participations
 
-##### Participations
+For a section without explicit participations `Participations` is optional. It holds the players as they are seated in the first round (`RoundNumber` `0` or `1`); include the players that do not play in the first round as well. A `RoundNumber` higher than 1 is a validation error.
 
-An array of [ParticipationDTOs](<ParticipationDTO.md>).&nbsp;
+For a section with `HasExplicitParticipations` set to `true` `Participations` is required. It holds the complete seating for all rounds, one ParticipationDTO per table, round and position, and BCS replaces the stored participations of the section with this set. An update for such a section without participations is a validation error.
 
-Optional for a section without explicit participations: the players as they are seated in the first round.
+Every ParticipationDTO must have the `SessionGuid` and `Letters` of the SectionUpdateDTO (in its `SessionGuid` and `SectionLetters`) and must identify the player either by `PlayerNumber` or by name, not by both.
 
-Required for a section with HasExplicitParticipations set to "true": the complete seating for all rounds, one ParticipationDTO per (table, round, position). BCS replaces the section's stored participations with this set. An update for such a section without participations is a validation error.
+`AddedPlayers` and `Participations` are passed on to BCS together with the movement changes. They are not passed on when the update does not change anything (see the [response](Updatethemovementforasectionorad.md#response)); use the `PutPlayerData` and `PutParticipations` commands to send players or participations without a movement change.
 
-##### HasExplicitParticipations property
+## Changing only KeepBridgematesAlive
 
-Required, must match the value the section was created with; a different value is a validation error. See the [SectionDTO](<SectionDTO.md>) for the meaning of this property.
+To change `KeepBridgematesAlive` without changing the movement, for example to let the Bridgemates end the session when a Swiss event is stopped early, send the complete, unchanged movement with the new value. The Data Connector recognizes that only the flag changed and BCS applies it to all Bridgemates of the section. `AddedPlayers` and `Participations` are not passed on with such an update.
 
-##### ScoringGroupNumber
+## Validation
 
-Required if IsDeleted is "False". The number of the ScoringGroupDTO that the section belongs to. Must be greater than zero.If the scoringgroup does not yet exist it will be created.
+A SectionUpdateDTO is rejected with error type `Validation` when:
 
-##### ScoringGroupScoringMethod
+- `SessionGuid` or `Letters` do not follow the rules in the property table;
+- `IsDeleted` is `true` and `Tables` is not empty.
 
-Required if the updated section belongs to a new scoring group that must be created. Valid values can be found at the information on the [ScoringGroupDTO](<ScoringGroupDTO.md#ScoringMethod>).
+When `IsDeleted` is `false` it is also rejected when:
 
-##### Letters property
+- `Tables` is missing (an empty array is accepted);
+- `ScoringGroupNumber` is not greater than zero;
+- `ScoringGroupScoringMethod` is not one of the valid values;
+- `Winners` is not `1` or `2`, or `GameType` is not `10`, `20` or `30`;
+- `MissingPair` is negative in a one-winner section;
+- `IsCombiSection` is `true` and `NorthSouthPairSectionLetters` or `EastWestPairSectionLetters` are not valid section letters;
+- the absolute value of `EWMoveBeforePlay` is higher than the number of tables;
+- a table has a `SessionGuid` or `SectionLetters` different from the `SessionGuid` and `Letters` of the SectionUpdateDTO, or does not pass the validation of the [TableDTO](TableDTO.md);
+- a table number occurs more than once;
+- `HasExplicitParticipations` differs from the value the existing section was created with, or it is `true` and `Participations` is empty;
+- a participation is not valid, has another `SessionGuid` or `SectionLetters`, or has a `RoundNumber` higher than 1 while `HasExplicitParticipations` is `false`.
 
-Required. Uniquely defines the section within [the event](<Explanationofusedterms.md>).
+After that the Data Connector checks the movement as a whole, as described for the [SectionDTO](SectionDTO.md#validation). A movement that fails these checks is rejected with error type `Movement`.
 
-##### Winners property
+## Example
 
-Required. Values can be 1 or 2. In the case of 2 winners the pair numbers in the section can be the same for North-South and East-West. Otherwise the pairnumbers in the section must be unique.
-
-##### GameType property
-
-Required. Values can be 10 for "Pairs", 20 for "Individual" and 30 for "Teams".
-
-##### Name property
-
-Optional.
-
-##### EWMoveBeforePlay property
-
-Currently not supported.
-
-##### MissingPair property
-
-Optional. If specified it will indicate the number for the pair that is not playing. Its opponents will have a sit-out when they are scheduled to play against this pair. This value can&nbsp; be omitted as a sit-out can also be specified on the RoundDTOs. However, if used the graphic representation of sit-out tables in BCS will be improved.
-
-**Note:** For a two winner section a positive number denotes the missing NS pair, a negative value denotes the missing EW pair.
-
-##### IsCombiSection property
-
-Optional. If "true" the section will host the two pairs that would have otherwise have a sit-out in their own sections. Specify the section that will provide the NorthSouth pair and the section that will provide the EastWest pair.
-
-##### NorthSouthPairSectionLetters property
-
-Required if IsCombiSection is "true". The letters for the section where the NorthSouth pair for each round comes from.
-
-##### EastWestPairSectionLetters property
-
-Required if IsCombiSection is "true". The letters for the section where the EastWest pair for each round comes from.
-
-##### Tables property
-
-Must be present if IsDeleted="False" as the SectionDTO contains the movement or a movement update for the section,
-
-Array of [TableDTO](<TableDTO.md>).
-
+See [Update the movement for a section or add one](Updatethemovementforasectionorad.md#example) and [Delete a section](Deleteasection.md#example).
