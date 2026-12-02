@@ -15,7 +15,7 @@
     <Description>Client library for scoring programs to communicate with the Bridgemate Data Connector.</Description>
     <Copyright>Copyright (c) Bridge Systems BV</Copyright>
     <PackageLicenseExpression>LGPL-3.0-only</PackageLicenseExpression>
-    <PackageReadme>README.md</PackageReadme>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/bridgesystems/Bridgemate-Data-Connector-Scoring-Program-Client</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
 
