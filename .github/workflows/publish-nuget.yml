@@ -13,6 +13,8 @@ on:
       - 'CONTRIBUTING.md'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/DISCUSSION_TEMPLATE/**'
+      - '.github/workflows/build-guide-pdf.yml'
+      - 'tools/GuidePdf/**'
 
 jobs:
   publish:
