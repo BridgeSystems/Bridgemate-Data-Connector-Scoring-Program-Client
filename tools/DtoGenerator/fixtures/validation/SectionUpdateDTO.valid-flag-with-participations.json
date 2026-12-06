@@ -14,6 +14,7 @@
     "EWMoveBeforePlay": 0,
     "MissingPair": 0,
     "KeepBridgematesAlive": false,
+    "KeepBridgematesAlivePerTable": false,
     "IsCombiSection": false,
     "NorthSouthPairSectionLetters": null,
     "EastWestPairSectionLetters": null,
