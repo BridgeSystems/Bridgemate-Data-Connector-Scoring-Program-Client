@@ -43,8 +43,10 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
         public Bm3ConnectionModeOption ConnectionMode{ get; set; }
 
         /// <summary>
-        /// If set to "True" the Bridgemates will await new rounddata after all results have been entered for the existing rounds on the tables.
-        /// Otherwise, by default, the Bridgemate will signal end of session when all the results its expects have been entered.
+        /// If set to "True" the Bridgemate at this table will await new rounddata after all results have been entered for its existing rounds.
+        /// Otherwise, by default, the Bridgemate will signal end of session when all the results it expects have been entered.
+        /// Read only when <see cref="SectionDTO.KeepBridgematesAlivePerTable"/> of the section is true; otherwise the section's
+        /// <see cref="SectionDTO.KeepBridgematesAlive"/> applies to this table.
         /// </summary>
         public bool KeepBridgematesAlive { get; set; }
 
