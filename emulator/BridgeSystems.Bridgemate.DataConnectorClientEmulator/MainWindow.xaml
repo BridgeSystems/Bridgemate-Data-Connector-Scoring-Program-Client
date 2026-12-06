@@ -735,6 +735,24 @@
                                     </StackPanel>
                                 </StackPanel>
                             </GroupBox>
+                            <GroupBox Header="Per-table keep-alive" IsEnabled="{Binding SwissPairs.HasLaunched}">
+                                <StackPanel>
+                                    <TextBlock TextWrapping="Wrap" Margin="2" MaxWidth="420" HorizontalAlignment="Left">
+                                    Sends the update with KeepBridgematesAlivePerTable: every table keeps waiting for new
+                                    rounds except the one below, whose Bridgemate can finish.
+                                    </TextBlock>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Table to release:" VerticalAlignment="Center" Margin="2"/>
+                                        <TextBox Text="{Binding SwissPairs.TableToRelease}" Margin="2" MinWidth="50"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Command="{Binding SwissPairs.ReleaseTableCommand}" Content="Release this table only"
+                                            Margin="2" ToolTip="{Binding SwissPairs.ReleaseTableCommandDescription}"/>
+                                        <Button Command="{Binding SwissPairs.PushNextRoundReleasingTableCommand}" Content="Push next round, releasing this table"
+                                            Margin="2" ToolTip="{Binding SwissPairs.PushNextRoundReleasingTableCommandDescription}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </GroupBox>
                             <GroupBox Header="Poll results" IsEnabled="{Binding SwissPairs.HasLaunched}">
                                 <controls:PollingControl/>
                             </GroupBox>

@@ -174,22 +174,59 @@ partial class SwissPairsViewmodel : ObservableObject
     public string PushNextRoundCommandDescription => nameof(PushNextRoundCommand);
 
     [RelayCommand]
-    private void PushNextRound() => PushRound(keepBridgematesAlive: true);
+    private void PushNextRound() => SendUpdate(CurrentRoundNumber + 1, keepBridgematesAlive: true);
 
     public string PushLastRoundCommandDescription => nameof(PushLastRoundCommand);
 
     [RelayCommand]
-    private void PushLastRound() => PushRound(keepBridgematesAlive: false);
+    private void PushLastRound() => SendUpdate(CurrentRoundNumber + 1, keepBridgematesAlive: false);
 
-    private void PushRound(bool keepBridgematesAlive)
+    #endregion
+
+    #region Groupbox 3: per-table keep-alive
+
+    /// <summary>The table that stops waiting for new rounds while the others go on (KeepBridgematesAlivePerTable).</summary>
+    [ObservableProperty]
+    private int tableToRelease = 1;
+
+    public string ReleaseTableCommandDescription => nameof(ReleaseTableCommand);
+
+    /// <summary>
+    /// Sends the movement as it stands, unchanged, in per-table mode with <see cref="TableToRelease"/> no longer waiting:
+    /// a keep-alive-only update. That table's Bridgemate can finish; every other table keeps waiting.
+    /// </summary>
+    [RelayCommand]
+    private void ReleaseTable() => SendUpdate(CurrentRoundNumber, keepBridgematesAlive: true, releasedTable: TableToRelease);
+
+    public string PushNextRoundReleasingTableCommandDescription => nameof(PushNextRoundReleasingTableCommand);
+
+    /// <summary>The next round, in per-table mode with <see cref="TableToRelease"/> no longer waiting.</summary>
+    [RelayCommand]
+    private void PushNextRoundReleasingTable() => SendUpdate(CurrentRoundNumber + 1, keepBridgematesAlive: true, releasedTable: TableToRelease);
+
+    #endregion
+
+    #region Sending an update
+
+    /// <summary>
+    /// Sends the movement up to and including <paramref name="targetRound"/>. Without <paramref name="releasedTable"/>
+    /// the section's <paramref name="keepBridgematesAlive"/> applies to every table. With it the update is in per-table
+    /// mode (<see cref="SectionUpdateDTO.KeepBridgematesAlivePerTable"/>): every table waits except that one.
+    /// </summary>
+    private void SendUpdate(int targetRound, bool keepBridgematesAlive, int? releasedTable = null)
     {
         try
         {
-            var targetRound = CurrentRoundNumber + 1;
-
             //A SectionUpdateDTO must carry the complete, consecutive movement known so far for every
             //table (round 1..targetRound) - not just the newest round - or it fails client-side validation.
             List<Seating> seatings = GenerateSeatingsUpToRound(targetRound);
+
+            var tables = BuildTables(seatings);
+            if (releasedTable != null)
+            {
+                foreach (var table in tables)
+                    table.KeepBridgematesAlive = table.TableNumber != releasedTable.Value;
+            }
 
             var updateDto = new SectionUpdateDTO
             {
@@ -200,7 +237,8 @@ partial class SwissPairsViewmodel : ObservableObject
                 GameType = SectionDTO.GameType_Pairs,
                 Winners = SelectedNumberOfWinners,
                 KeepBridgematesAlive = keepBridgematesAlive,
-                Tables = BuildTables(seatings)
+                KeepBridgematesAlivePerTable = releasedTable != null,
+                Tables = tables
             };
 
             var response = _parent.Client.UpdateMovement(updateDto);
@@ -214,7 +252,7 @@ partial class SwissPairsViewmodel : ObservableObject
             _parent.CommunicationResults.Add(new CommunicationResult
             {
                 ErrorType = ErrorType.Exception,
-                RequestDescription = nameof(PushRound),
+                RequestDescription = nameof(SendUpdate),
                 ResponseMessage = ex.Message
             });
         }

@@ -20,7 +20,8 @@ When `IsDeleted` is `true` only `SessionGuid` and `Letters` are used; all other 
 | `GameType` | integer | Yes | `10` for pairs, `20` for individual, `30` for teams. |
 | `EWMoveBeforePlay` | integer | No | Currently not supported; leave it at `0`. Its absolute value cannot be higher than the number of tables. |
 | `MissingPair` | integer | No | The number of a pair that is absent for the whole session. See the [SectionDTO](SectionDTO.md) for details. A negative value (a missing East-West pair) is only valid in a two-winner section. |
-| `KeepBridgematesAlive` | boolean | No | Default `false`. When `true` the Bridgemates of the section wait for new round data after the results of the last known round have been entered, instead of ending the session. The value is applied to all Bridgemates of the section each time it changes. See [Changing only KeepBridgematesAlive](#changing-only-keepbridgematesalive). |
+| `KeepBridgematesAlive` | boolean | No | Default `false`. When `true` the Bridgemates of the section wait for new round data after the results of the last known round have been entered, instead of ending the session. Unless `KeepBridgematesAlivePerTable` is `true`, the value is applied to all Bridgemates of the section each time it changes. See [Changing only KeepBridgematesAlive](#changing-only-keepbridgematesalive). |
+| `KeepBridgematesAlivePerTable` | boolean | No | Default `false`. When `true` each table's own `KeepBridgematesAlive` applies and the section's value is not read. See the [SectionDTO](SectionDTO.md#keep-alive-per-table). |
 | `IsCombiSection` | boolean | No | Default `false`. When `true` the section hosts the two pairs that would otherwise have a sit-out in their own sections. |
 | `NorthSouthPairSectionLetters` | string | If `IsCombiSection` is `true` | The letters of the section the North-South pair of each round comes from. That section must already exist when a combi section is added. |
 | `EastWestPairSectionLetters` | string | If `IsCombiSection` is `true` | The letters of the section the East-West pair of each round comes from. That section must already exist when a combi section is added. |
@@ -44,6 +45,8 @@ Every ParticipationDTO must have the `SessionGuid` and `Letters` of the SectionU
 ## Changing only KeepBridgematesAlive
 
 To change `KeepBridgematesAlive` without changing the movement, for example to let the Bridgemates end the session when a Swiss event is stopped early, send the complete, unchanged movement with the new value. The Data Connector recognizes that only the flag changed and BCS applies it to all Bridgemates of the section. `AddedPlayers` and `Participations` are not passed on with such an update.
+
+With `KeepBridgematesAlivePerTable` set to `true` the same works per table: send the complete, unchanged movement with the new `KeepBridgematesAlive` on the TableDTOs, for example `false` on the one table that has played its last match. BCS then changes only the tables whose value changed. Switching `KeepBridgematesAlivePerTable` itself counts as a change only for the tables whose value it changes.
 
 ## Validation
 

@@ -114,10 +114,19 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
         }
 
         /// <summary>
-        /// When "true" the Bridgemate (2) server will be instructed to net close the session when the result for the last available round
-        /// have been received. In this way it is possible to play Swiss matches.
+        /// When "true" the Bridgemates of the section do not end the session after the results of the last known round have been
+        /// entered, but wait for new round data. In this way it is possible to play Swiss matches.
+        /// Applies to every table of the section, unless <see cref="KeepBridgematesAlivePerTable"/> is true: then this value is not read.
         /// </summary>
         public bool KeepBridgematesAlive { get; set; }
+
+        /// <summary>
+        /// Optional, defaults to false. When false, <see cref="KeepBridgematesAlive"/> of the section applies to every table and
+        /// <see cref="TableDTO.KeepBridgematesAlive"/> is not read. When true, each <see cref="TableDTO.KeepBridgematesAlive"/>
+        /// applies to its own table and <see cref="KeepBridgematesAlive"/> of the section is not read.
+        /// Switching it in an update is a change in itself: every table then gets the value that applies to it.
+        /// </summary>
+        public bool KeepBridgematesAlivePerTable { get; set; }
 
         /// <summary>
         /// If true the SitoutSectionLetters must have the value for an existing section.
@@ -210,6 +219,7 @@ namespace BridgeSystems.Bridgemate.DataConnectorClasses.SharedDTO
                 ScoringGroupNumber = section.ScoringGroupNumber,
                 ScoringGroupScoringMethod = scoringMethod,
                 KeepBridgematesAlive = section.KeepBridgematesAlive,
+                KeepBridgematesAlivePerTable = section.KeepBridgematesAlivePerTable,
                 IsDeleted = isDeleted,
                 IsCombiSection = section.IsCombiSection,
                 NorthSouthPairSectionLetters = section.NorthSouthPairSectionLetters,

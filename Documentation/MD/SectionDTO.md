@@ -22,7 +22,8 @@ To change the movement of a section during play, to add a section or to delete o
 | `GameType` | integer | Yes | `10`, `20` or `30`. See [Game types](#game-types). |
 | `EWMoveBeforePlay` | integer | No | Currently not supported; leave it at `0`. Meant for the number of tables the East-West pairs move up (positive) or down (negative) before play starts. The value is only validated: its absolute value cannot be higher than the number of tables. |
 | `MissingPair` | integer | No | The number of a pair that is absent for the whole session. For information only: BCS does not use this value. A sit-out must be expressed in the RoundDTOs, by giving the absent pair the number zero in every round (see [RoundDTO](RoundDTO.md#sit-out-and-empty-table)); a pair that is only named here, and still appears with its own number in the rounds, is treated as a pair that plays. The Data Connector stores the value and returns it with GetMovement. In a two-winner section a positive number is a missing North-South pair and a negative number a missing East-West pair. A negative value is not valid in a one-winner section. |
-| `KeepBridgematesAlive` | boolean | No | Default `false`. When `true` the Bridgemates of the section do not end the session after the results of the last known round have been entered, but wait for new round data. Use this when rounds are added during play, for example in a Swiss event. Set it back to `false` with a [movement update](Updatethemovementforasectionorad.md) when no more rounds will follow. |
+| `KeepBridgematesAlive` | boolean | No | Default `false`. When `true` the Bridgemates of the section do not end the session after the results of the last known round have been entered, but wait for new round data. Use this when rounds are added during play, for example in a Swiss event. Set it back to `false` with a [movement update](Updatethemovementforasectionorad.md) when no more rounds will follow. Applies to every table of the section, unless `KeepBridgematesAlivePerTable` is `true`. |
+| `KeepBridgematesAlivePerTable` | boolean | No | Default `false`. When `true` each table's own `KeepBridgematesAlive` decides whether its Bridgemate waits for new round data, and the section's `KeepBridgematesAlive` is not read. See [Keep-alive per table](#keep-alive-per-table). |
 | `IsCombiSection` | boolean | No | Default `false`. When `true` the section hosts the two pairs that would otherwise have a sit-out in their own sections: `NorthSouthPairSectionLetters` and `EastWestPairSectionLetters` name the sections these pairs come from. |
 | `NorthSouthPairSectionLetters` | string | If `IsCombiSection` is `true` | The letters of the section the North-South pair of each round comes from. |
 | `EastWestPairSectionLetters` | string | If `IsCombiSection` is `true` | The letters of the section the East-West pair of each round comes from. |
@@ -54,6 +55,17 @@ By default (`HasExplicitParticipations` is `false`) the scoring program only tel
 When `HasExplicitParticipations` is `true` the scoring program specifies the seating for every round itself, with ParticipationDTOs that have their `RoundNumber` set. BCS stores these participations exactly as sent and does not calculate seatings from the movement. Use this for individual sessions and other formats where partnerships change between rounds.
 
 The value is fixed when the section is created: a later [SectionUpdateDTO](SectionUpdateDTO.md) for the section must carry the same value.
+
+## Keep-alive per table
+
+By default `KeepBridgematesAlive` is a property of the section: its value applies to every table, and the `KeepBridgematesAlive` of the TableDTOs is not read. Some events need tables to differ, for example when one table of a Swiss event has played its last match while the others go on. Set `KeepBridgematesAlivePerTable` to `true` for that:
+
+| `KeepBridgematesAlivePerTable` | Which value applies to a table |
+| --- | --- |
+| `false` (default) | The `KeepBridgematesAlive` of the section, for every table. |
+| `true` | The `KeepBridgematesAlive` of the [TableDTO](TableDTO.md). |
+
+The mode can be switched in any [movement update](Updatethemovementforasectionorad.md). Only tables whose value actually changes are updated on the Bridgemate servers. Both the Bridgemate II and the Bridgemate III keep the value per table.
 
 ## Validation
 
@@ -91,6 +103,7 @@ A section with two tables and two rounds. The rounds are shown on one line each.
   "EWMoveBeforePlay": 0,
   "MissingPair": 0,
   "KeepBridgematesAlive": false,
+  "KeepBridgematesAlivePerTable": false,
   "IsCombiSection": false,
   "NorthSouthPairSectionLetters": null,
   "EastWestPairSectionLetters": null,

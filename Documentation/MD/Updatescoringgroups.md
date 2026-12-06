@@ -40,7 +40,7 @@ When the request is accepted, the Data Connector records the new scoring group o
 
 - assigns the section to its scoring group, creating the scoring group when it does not exist yet;
 - sets the scoring method of the scoring group;
-- takes over the `Winners` and `KeepBridgematesAlive` values of the SectionDTO.
+- takes over the `Winners` and `KeepBridgematesAlive` values of the SectionDTO. With `KeepBridgematesAlivePerTable` set to `true`, the `KeepBridgematesAlive` of each TableDTO sent applies to that table; a table that is left out keeps its value.
 
 Finally BCS updates the Bridgemate servers.
 

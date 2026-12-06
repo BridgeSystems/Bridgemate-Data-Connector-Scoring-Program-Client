@@ -60,7 +60,7 @@ The SectionUpdateDTO in a successful response repeats the section data of the re
 - A changed table is listed with the rounds from the first round that differs up to the last round of the new movement. The rounds before the first listed round are unchanged; rounds after the last listed round no longer exist.
 - A table that only lost its last rounds is listed with a RoundDTO for each removed round. These have only `SessionGuid`, `SectionLetters` and `RoundNumber` set; `TableNumber` and the pair numbers are `0`.
 - A deleted table is listed with an empty `Rounds` array.
-- When only `KeepBridgematesAlive` changed, `Tables` is empty.
+- When only keep-alive changed (the section's `KeepBridgematesAlive`, or with `KeepBridgematesAlivePerTable` the `KeepBridgematesAlive` of a table), `Tables` is empty.
 
 ## Example
 
@@ -91,6 +91,7 @@ The SectionUpdateDTO. Section A has two tables and two rounds; compared to the e
   "EWMoveBeforePlay": 0,
   "MissingPair": 0,
   "KeepBridgematesAlive": false,
+  "KeepBridgematesAlivePerTable": false,
   "IsCombiSection": false,
   "NorthSouthPairSectionLetters": null,
   "EastWestPairSectionLetters": null,
