@@ -2,8 +2,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <Version>5.0.1048.0</Version>
-    <FileVersion>5.0.1048.0</FileVersion>
+    <Version>5.0.1049.0</Version>
+    <FileVersion>5.0.1049.0</FileVersion>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 
