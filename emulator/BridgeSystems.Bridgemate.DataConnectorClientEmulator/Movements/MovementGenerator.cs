@@ -69,14 +69,25 @@ public static class MovementGenerator
         if (fixedBoards)
             ApplyFixedBoards(seatings);
 
+        //Note the phantom's seats while its number is still unique: the renumbering below can give it
+        //any number (T + ewOffset with two winners), and with an EW offset of 0 that number is also a
+        //real NS pair's, so removing it by number afterwards missed it (nobody sat out) or removed a real pair.
+        var phantomSeats = hasSitOut
+            ? seatings.Where(seating => seating.NorthSouthPair == numberOfPairs || seating.EastWestPair == numberOfPairs)
+                      .Select(seating => (Seating: seating, IsNorthSouth: seating.NorthSouthPair == numberOfPairs))
+                      .ToList()
+            : [];
+
         //Always apply fixed start positions: the pairs playing in the first round will be dependant on the table number.
         ApplyFixedStartPosition(seatings, numberOfPairs, twoWinnerMovement: numberOfWinners == 2, ewOffset: consecutiveNumbering ? -1 : ewOffset);
 
-        //remove the phantompair if present.
-        if (hasSitOut)
+        //Remove the phantom pair: its opponents sit out.
+        foreach (var (seating, isNorthSouth) in phantomSeats)
         {
-            foreach (Seating seating in seatings)
-                seating.RemovePair(numberOfPairs);
+            if (isNorthSouth)
+                seating.NorthSouthPair = 0;
+            else
+                seating.EastWestPair = 0;
         }
 
         return seatings;

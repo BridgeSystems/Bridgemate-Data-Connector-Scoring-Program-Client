@@ -21,22 +21,5 @@ public class Seating
     {
         get; set;
     }
-
-    public bool RemovePair(int pairNumber)
-    {
-        var removed = false;
-        if (NorthSouthPair == pairNumber)
-        {
-            NorthSouthPair = 0;
-            removed = true;
-        }
-        else if (EastWestPair == pairNumber)
-        {
-            EastWestPair = 0;
-            removed = true;
-        }
-
-        return removed;
-    }
 }
 
