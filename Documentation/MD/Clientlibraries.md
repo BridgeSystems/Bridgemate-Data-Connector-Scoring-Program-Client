@@ -30,7 +30,7 @@ The .NET library has a function for every command. The Java, PHP and Python libr
 
 The emulator is a Windows program that plays the part of a scoring program: it creates events, sends movements and players, and shows the results that come back. Use it to see BCS and the Bridgemates respond before writing code, and to compare its messages with those of your own program.
 
-Download `ScoringProgramEmulator-<version>-win-x64.zip` from the [releases](https://github.com/BridgeSystems/Bridgemate-Data-Connector-Scoring-Program-Client/releases) of the .NET repository. It needs no installation.
+Download `ScoringProgramEmulator-<version>-win-x64.zip` from the [releases](https://github.com/BridgeSystems/Bridgemate-Data-Connector-Scoring-Program-Client/releases) of the .NET repository. It needs no installation. Every package release includes the matching emulator. A fix to the emulator alone comes as a release of its own, `v<package version>-emulator.<n>`, built against that same package.
 
 ## Questions and problems
 
