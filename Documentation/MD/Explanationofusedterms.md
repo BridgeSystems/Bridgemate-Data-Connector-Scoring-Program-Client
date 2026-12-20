@@ -16,6 +16,7 @@
 | Round | The part of a session in which a pair stays at one table and plays a set of boards against one opponent. |
 | Sit-out | A round at a table where a pair has no opponent. |
 | Empty table | A round at a table without pairs. |
+| Ghost table | A table numbered 3501 or higher. BCS stores it but never sends it to the Bridgemates; nothing is played there. It gives a pair that does not play in the first round a seat in that round. See [Add a pair after the first round (ghost tables)](Ghosttables.md). |
 | Player data | The name and number of a person who may play in a session. |
 | Participation | The seat of a player: section, table, round and direction. The player is identified by a player number or by name. |
 | Hand record | The cards of the four hands of a board, optionally with double-dummy data. |

@@ -84,7 +84,7 @@ In addition the Data Connector checks the movement as a whole:
 - a pair does not play the same boards twice. Rounds with the same `LowBoardNumber` count as the same boards. In a two-winner section this is checked per direction;
 - in a one-winner section a pair does not play against itself;
 - the round numbers used in the section are consecutive and start at 1;
-- the table numbers used in the section are consecutive. They do not have to start at 1.
+- the table numbers used in the section are consecutive. They do not have to start at 1. [Ghost tables](Ghosttables.md), numbered 3501 and higher, are left out of this check.
 
 The last two checks do not apply to a combi section. A movement that fails these checks is rejected with error type `Validation` when it is part of an InitDTO and with error type `Movement` when it is part of an AddSessionDTO or a SectionUpdateDTO.
 

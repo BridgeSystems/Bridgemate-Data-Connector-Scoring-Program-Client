@@ -15,6 +15,7 @@ A session usually runs like this:
 | Carry on with an event that BCS knows | [Continue an event](Continueanevent.md) |
 | Add a session to an event | [Add a session](Addasession.md) |
 | Change a movement, add a section | [Update the movement for a section or add one](Updatethemovementforasectionorad.md) |
+| Seat a pair that joins after the first round | [Add a pair after the first round (ghost tables)](Ghosttables.md) |
 | Remove a section | [Delete a section](Deleteasection.md) |
 | Change how sections are scored together | [Update scoring groups](Updatescoringgroups.md), [Delete scoring groups](Deletescoringgroups.md) |
 | Add or correct players | [Update player data](Updateplayerdata.md) |

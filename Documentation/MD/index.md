@@ -38,6 +38,7 @@ New here? Read [General](General.md), pick a [client library](Clientlibraries.md
   - [Continue an event](Continueanevent.md)
   - [Add a session](Addasession.md)
   - [Update the movement for a section or add one](Updatethemovementforasectionorad.md)
+  - [Add a pair after the first round (ghost tables)](Ghosttables.md)
   - [Delete a section](Deleteasection.md)
   - [Update scoring groups](Updatescoringgroups.md)
   - [Delete scoring groups](Deletescoringgroups.md)

@@ -34,7 +34,7 @@ When `IsDeleted` is `true` only `SessionGuid` and `Letters` are used; all other 
 
 ## Participations
 
-For a section without explicit participations `Participations` is optional. It holds the players as they are seated in the first round (`RoundNumber` `0` or `1`); include the players that do not play in the first round as well. A `RoundNumber` higher than 1 is a validation error.
+For a section without explicit participations `Participations` is optional. It holds the players as they are seated in the first round (`RoundNumber` `0` or `1`); include the players that do not play in the first round as well. A pair without a seat in the first round, such as a pair that joins later, needs a [ghost table](Ghosttables.md) for that. A `RoundNumber` higher than 1 is a validation error.
 
 For a section with `HasExplicitParticipations` set to `true` `Participations` is required. It holds the complete seating for all rounds, one ParticipationDTO per table, round and position, and BCS replaces the stored participations of the section with this set. An update for such a section without participations is a validation error.
 

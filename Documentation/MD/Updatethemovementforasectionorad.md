@@ -37,6 +37,8 @@ Adding a section works the same way: when the session has no section with the gi
 
 Players that are new to the event can be sent along in `AddedPlayers` and their seating in `Participations`. For a section with explicit participations `Participations` is required and must hold the complete seating for all rounds. See the [SectionUpdateDTO](SectionUpdateDTO.md#participations).
 
+A pair that joins after the first round needs a seat in round 1 before its players can be named: see [Add a pair after the first round (ghost tables)](Ghosttables.md).
+
 ### Board results
 
 Board results are deleted for each changed table, from the first round of which the round data has changed. The response shows which rounds these are. If results had already been entered for these rounds, send them again; as a rule this should not be needed.

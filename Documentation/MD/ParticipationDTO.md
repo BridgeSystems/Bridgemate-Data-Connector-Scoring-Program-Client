@@ -21,7 +21,7 @@ Sending both a PlayerNumber and a LastName in one ParticipationDTO is an error.
 The round the participation applies to depends on the section:
 
 - For a section that was created with HasExplicitParticipations set to `true` on its [SectionDTO](SectionDTO.md), the scoring program specifies the seating for every round explicitly: one ParticipationDTO per table, round and seat, with RoundNumber set. BCS stores these participations exactly as sent and does not calculate seatings from the movement. Use this for individual sessions and other formats where partnerships change between rounds.
-- For all other sections the participations give the seating of the first round only. BCS determines the participations for round two and higher from the movement that was sent with the [SectionDTO](SectionDTO.md). Leave RoundNumber at zero or set it to 1: a RoundNumber greater than one is a validation error for these sections, and the whole request that contains it is rejected.
+- For all other sections the participations give the seating of the first round only. BCS determines the participations for round two and higher from the movement that was sent with the [SectionDTO](SectionDTO.md). Leave RoundNumber at zero or set it to 1: a RoundNumber greater than one is a validation error for these sections, and the whole request that contains it is rejected. A pair that does not play in the first round, such as a pair that joins later, gets its seat in that round at a [ghost table](Ghosttables.md).
 
 In the participations that BCS sends to the scoring program:
 
@@ -35,7 +35,7 @@ In the participations that BCS sends to the scoring program:
 | --- | --- | --- | --- |
 | SessionGuid | string | Yes | The session guid: 32 characters, digits and capital letters A to F, without dashes or braces. |
 | SectionLetters | string | Yes | The letters of the section: one capital letter, repeated one to three times (`A`, `BB`, `CCC`). The section must exist. |
-| TableNumber | integer | Yes | The table of the participation. Greater than zero. The table must exist in the section. |
+| TableNumber | integer | Yes | The table of the participation. Greater than zero. The table must exist in the section. It can be a [ghost table](Ghosttables.md) (3501 or higher), also in the participations that BCS sends. |
 | Direction | integer | Yes | The seat of the player, see [Direction](#direction). |
 | RoundNumber | integer | No | The round the participation applies to, see [RoundNumber](#roundnumber). |
 | PlayerNumber | string | See above | Together with SessionGuid it identifies the player. The player must have been sent before with a [PlayerDataDTO](PlayerDataDTO.md). |

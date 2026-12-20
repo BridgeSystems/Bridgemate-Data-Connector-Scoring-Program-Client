@@ -62,6 +62,14 @@ Another request is still being handled, or the Data Connector is still starting.
 
 The movement you sent is the same as the one the Data Connector already has. Nothing was changed, and nothing needed to be.
 
+### A pair joins after the first round. How do I get its names on the Bridgemates?
+
+Give the pair a seat in round 1 at a ghost table, a table numbered 3501 or higher that no Bridgemate ever shows. See [Add a pair after the first round (ghost tables)](Ghosttables.md).
+
+### A participation arrives for a table numbered 3501 or higher.
+
+That is a ghost table of your own movement: the players of a pair that joined after the first round registered at the Bridgemate, and BCS stored them at the pair's seat in round 1. See [Add a pair after the first round (ghost tables)](Ghosttables.md#the-names-of-the-pair).
+
 ## Getting data back
 
 ### Every poll returns the same results again.
