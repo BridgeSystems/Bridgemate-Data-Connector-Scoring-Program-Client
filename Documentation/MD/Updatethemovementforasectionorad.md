@@ -43,6 +43,8 @@ A pair that joins after the first round needs a seat in round 1 before its playe
 
 Board results are deleted for each changed table, from the first round of which the round data has changed. The response shows which rounds these are. If results had already been entered for these rounds, send them again; as a rule this should not be needed.
 
+The Data Connector also removes these results from its own queue, whether or not they have been accepted. When a table or a section is removed, all its results go. So after a movement update the `PollQueueForNewResults` and `PollQueueForAllResults` commands only return results that fit the current movement. Data Connector versions up to and including 5.0.1077 leave the deleted results in the queue: with those versions, compare the table, round, board and pair numbers of each result with the current movement before you process it.
+
 ## Response
 
 | Situation | `DataType` | `ErrorType` | `SerializedData` |

@@ -84,7 +84,7 @@ You have not accepted them. After processing a batch, send the matching Accept c
 
 ### I lost my data. Can I get all results again?
 
-Yes: the `PollQueueForAll...` commands return everything of a session, accepted or not.
+Yes: the `PollQueueForAll...` commands return everything of a session, accepted or not. Board results that were deleted by a [movement update](Updatethemovementforasectionorad.md#board-results) are not among them.
 
 ## Bridgemate settings
 

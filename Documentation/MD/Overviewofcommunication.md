@@ -113,7 +113,7 @@ All DTOs in one request must belong to the session named in `SessionGuid`. Playe
 | PollQueueForNewParticipations | 21 | session guid | array of [ParticipationDTO](ParticipationDTO.md) (11) | Participations that have not been accepted yet. |
 | PollQueueForNewHandrecords | 22 | session guid | array of [HandrecordDTO](HandrecordDTO1.md) (13) | Hand records that have not been accepted yet. |
 | PollQueueForNewTdCalls | 36 | session guid | array of [TdCallDTO](TdCallDTO.md) (21) | TD calls that have not been accepted yet. |
-| PollQueueForAllResults | 23 | session guid | array of [ResultDTO](ResultDTO.md) (12) | All results of the session, accepted or not. |
+| PollQueueForAllResults | 23 | session guid | array of [ResultDTO](ResultDTO.md) (12) | All results of the session, accepted or not, except those deleted by a movement update. |
 | PollQueueForAllPlayerData | 24 | session guid | array of [PlayerDataDTO](PlayerDataDTO.md) (10) | All player data of the session. |
 | PollQueueForAllParticipations | 25 | session guid | array of [ParticipationDTO](ParticipationDTO.md) (11) | All participations of the session. |
 | PollQueueForAllHandrecords | 26 | session guid | array of [HandrecordDTO](HandrecordDTO1.md) (13) | All hand records of the session. |
@@ -145,6 +145,8 @@ Data that BCS produces (board results, player data, participations, hand records
 Items that are not accepted are returned again by the next poll, together with whatever has arrived since. So nothing is lost when the scoring program stops between polling and processing: poll again after a restart.
 
 The `PollQueueForAll...` commands return everything for the session, accepted or not. Use them to rebuild the scoring program's data, for instance after restoring a back-up.
+
+Board results are the exception: neither poll command returns results that a [movement update](Updatethemovementforasectionorad.md#board-results) deleted, even when they had not been accepted yet. Data Connector versions up to and including 5.0.1077 still return them.
 
 When there is nothing to return, the array is empty and `LastQueueItemId` is zero.
 
